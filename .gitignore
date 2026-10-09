@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.pulse-source/
+.pulse-content/
+.pulse-site-artifact/
+.pulse-site-preview/
+.env
+.env.*
+!.env.example
