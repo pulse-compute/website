@@ -17,24 +17,31 @@ That link pins the WEB-00 implementation packet; its [PR is #248](https://github
 `be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb`. Website builds use a separate,
 ignored checkout and derived content. There is no editable documentation mirror.
 The lock contract and production versus preview requirements are defined in
-WEB-00; importer validation is WEB-02.
+WEB-00; the WEB-02 procedure below defines importer validation.
 
-## Renderer proof
+## Source import and renderer
 
-WEB-01 uses Astro 7.3.8, Starlight 0.42.6 and Astro's Unified Markdown processor.
-The preview contains the v5 hero, five pinned beta.7 pages at their `/latest/`
-URLs, and a labeled Markdown rendering fixture. The bounded preparation script
-reads a separate checkout; generated Markdown, caches and output stay ignored.
+Astro 7.3.8 and Starlight 0.42.6 render the approved source map without an editable
+Markdown mirror. WEB-02 imports all 83 published beta.7 pages and seven assets,
+records Git/blob/hash provenance, resolves source-relative links, retains legacy
+anchors and supports explicitly labeled unreleased previews at `/preview/`.
+The released source lock remains beta.7. Generated content and source caches stay
+ignored; no published exact-version tree is rebuilt.
 
-The [WEB-01 decision and reproduction procedure](https://github.com/pulse-compute/pulse/blob/10cac79d397110b86d5dbc8edd4feed0554fd284/docs/internal/web01/README.md)
-remain authoritative in Pulse. To work locally with an already prepared checkout:
+The [WEB-02 source import procedure and evidence](https://github.com/pulse-compute/pulse/blob/12b6f70dc6dbbbdb1dfd2b7503716d7d98b1c66c/docs/internal/web02/README.md)
+remain authoritative in Pulse ([companion PR #255](https://github.com/pulse-compute/pulse/pull/255)).
+The [WEB-01 framework decision](https://github.com/pulse-compute/pulse/blob/10cac79d397110b86d5dbc8edd4feed0554fd284/docs/internal/web01/README.md)
+records the initial rendering proof. To start with a separate pinned source cache:
 
 ```bash
 npm ci
-PULSE_SOURCE_DIR=../pulse-beta7 npm run dev
+npm run source:fetch
+npm run dev
 ```
 
-Use `npm run build`, `npm run check`, `npm test`, `npm run verify:proof` and
-`npm run test:browser` for the bounded proof (see the procedure for prerequisites).
-This is a preview artifact: full import, landing demos, search/version UX and
-deployment follow WEB-02–06. It does not contain published exact-version trees.
+Alternatively set `PULSE_SOURCE_DIR` to a clean checkout at the locked full SHA.
+Run `npm run build`, `npm run check`, `npm test`, `npm run verify:import`,
+`npm run verify:proof` and `npm run test:browser`; see the canonical procedure
+for baseline comparison, browser prerequisites and native-contract preview mode.
+This remains a preview artifact. Full landing, navigation/search/version UX,
+protected delivery and archive cutover follow WEB-03–06.

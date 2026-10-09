@@ -1,40 +1,5 @@
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
-
-const lock = JSON.parse(readFileSync(new URL('../source-lock.json', import.meta.url), 'utf8'));
-const fixture = JSON.parse(readFileSync(new URL('../tests/fixtures/beta7.json', import.meta.url), 'utf8'));
-const selected = new Map(fixture.pages.map((page) => [page.source, `/latest/${page.route}`]));
-const exact = `https://pulsecompute.io/${lock.tag}/`;
-const repository = `https://github.com/${lock.repository}/blob/${lock.commit}/`;
-
-// Bounded legacy route adapter. WEB-02 replaces this with the Pulse data contract.
-export function resolveProofLink(url, source) {
-  if (!source || url.startsWith('#') || /^(?:mailto:|tel:|data:)/i.test(url)) return url;
-  if (/^https?:\/\//i.test(url)) {
-    const target = new URL(url);
-    if (target.origin !== 'https://pulsecompute.io') return url;
-    const prefix = ['/latest/', `/${lock.tag}/`].find((value) => target.pathname.startsWith(value));
-    if (!prefix) return url;
-    const route = target.pathname.slice(prefix.length);
-    const page = fixture.pages.find((value) => value.route === route);
-    return (page ? `/latest/${route}` : exact + route) + target.search + target.hash;
-  }
-  if (/^(?:[a-z][a-z\d+.-]*:|\/\/|\/)/i.test(url)) return url;
-  const [, rawPath, suffix] = /^([^?#]*)(.*)$/.exec(url);
-  const target = path.posix.normalize(path.posix.join(path.posix.dirname(source), decodeURI(rawPath)));
-  if (target.startsWith('../')) throw new Error(`Link escapes source checkout: ${url}`);
-  if (selected.has(target)) return selected.get(target) + suffix;
-  if (target === 'examples/README.md') return exact + 'examples/' + suffix;
-  if (target === 'README.md') return exact + 'project/' + suffix;
-  if (target === 'CHANGELOG.md') return exact + 'changelog/' + suffix;
-  if (target.startsWith('docs/') && !/^docs\/(?:internal|architecture\/decisions)\//.test(target) && !target.endsWith('AGENTS.md')) {
-    let route = target.slice(5);
-    if (route.endsWith('.md')) route = route.replace(/(?:\/)?README\.md$|\.md$/, '') + '/';
-    return exact + route + suffix;
-  }
-  if (/^examples\/[^/]+\/README\.md$/.test(target)) return exact + target.replace(/README\.md$/, '') + suffix;
-  return repository + target + suffix;
-}
+import { createLinkResolver } from './source-links.mjs';
 
 // Preserve the old renderer's IDs, including its punctuation/space rules and
 // explicit-anchor override. Markdown structure stays with Astro's parser.
@@ -47,10 +12,12 @@ function slug(value) {
     .replace(/\s+/g, '-').replace(/-+/g, '-') || 'section';
 }
 function walk(node, callback) {
+  if (node.type === 'html' && /<script\b|\son[a-z]+\s*=|javascript:/i.test(node.value)) throw new Error('Executable imported HTML rejected');
   callback(node);
   node.children?.forEach((child) => walk(child, callback));
 }
 export default function remarkPulse() {
+  const resolveLink = createLinkResolver(JSON.parse(readFileSync(new URL('../.pulse-content/import-manifest.json', import.meta.url), 'utf8')));
   return (tree, file) => {
     const source = file.data.astro?.frontmatter?.pulseSource;
     const used = new Set();
@@ -96,7 +63,7 @@ export default function remarkPulse() {
     }
     walk(tree, (node) => {
       if (node.type === 'link' || node.type === 'image' || node.type === 'definition') {
-        node.url = resolveProofLink(node.url, source);
+        node.url = resolveLink(node.url, source);
       }
     });
   };

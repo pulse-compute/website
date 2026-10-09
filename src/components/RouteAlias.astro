@@ -1,0 +1,14 @@
+---
+import imported from '../../.pulse-content/import-manifest.json';
+const route = Astro.url.pathname.slice(`/${imported.prefix}/`.length);
+const target = `/${imported.prefix}/${imported.routeAliases[route as keyof typeof imported.routeAliases]}`;
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="robots" content="noindex, nofollow" /><title>Pulse documentation moved</title></head>
+<body><main><h1>Documentation moved</h1><a id="destination" href={target}>Continue to the current page</a></main>
+<script>
+const link = document.getElementById('destination') as HTMLAnchorElement;
+const target = link.getAttribute('href')! + location.search + location.hash;
+link.href = target;
+location.replace(target);
+</script></body></html>

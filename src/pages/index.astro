@@ -1,12 +1,13 @@
 ---
 import '../styles/landing.css';
 import release from '../../.pulse-content/release.json';
+const prefix = `/${release.prefix}/`;
 const pages = [
-  { title: 'Overview', description: 'Find the right layer of documentation.', href: '/latest/' },
-  { title: 'Get started', description: 'Create and verify your first project.', href: '/latest/getting-started/' },
-  { title: 'CLI reference', description: 'Inspect, diagnose, build, and report.', href: '/latest/reference/cli/' },
-  { title: 'Runtime API', description: 'Look up the application contract.', href: '/latest/api/' },
-  { title: 'Hello JSON', description: 'Read a complete, source-bound example.', href: '/latest/examples/01-hello-json/' },
+  { title: 'Overview', description: 'Find the right layer of documentation.', href: prefix + '' },
+  { title: 'Get started', description: 'Create and verify your first project.', href: prefix + 'getting-started/' },
+  { title: 'CLI reference', description: 'Inspect, diagnose, build, and report.', href: prefix + 'reference/cli/' },
+  { title: 'Runtime API', description: 'Look up the application contract.', href: prefix + 'api/' },
+  { title: 'Hello JSON', description: 'Read a complete, source-bound example.', href: prefix + 'examples/01-hello-json/' },
 ];
 ---
 <!doctype html>
@@ -29,12 +30,12 @@ const pages = [
           pulse<span class="compute">compute</span>
         </a>
         <nav class="nav-links" aria-label="Primary">
-          <a href="/latest/">Docs</a>
+          <a href={prefix}>Docs</a>
           <a href="https://github.com/pulse-compute/pulse">GitHub <span aria-hidden="true">↗</span></a>
         </nav>
         <div class="nav-actions">
           <span class="version">{release.version}</span>
-          <a href="/latest/getting-started/" class="nav-cta">Start building <span aria-hidden="true">↗</span></a>
+          <a href={prefix + 'getting-started/'} class="nav-cta">Start building <span aria-hidden="true">↗</span></a>
         </div>
       </div>
     </header>
@@ -46,10 +47,10 @@ const pages = [
           <h1 id="hero-heading"><span>Write TypeScript.</span><span>Compile to Wasm.</span><span class="accent">Understand what you built.</span></h1>
           <p class="hero-deck">Familiar code. Explicit execution targets. And compiler-backed insight into the application you actually ship.</p>
           <div class="hero-actions">
-            <a class="btn primary" href="/latest/reference/cli/#pulse-report">See the proof
+            <a class="btn primary" href={prefix + 'reference/cli/#pulse-report'}>See the proof
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </a>
-            <a class="btn secondary" href="/latest/getting-started/">Get started <span aria-hidden="true">↗</span></a>
+            <a class="btn secondary" href={prefix + 'getting-started/'}>Get started <span aria-hidden="true">↗</span></a>
           </div>
           <div class="hero-tools" aria-label="Pulse developer tools">
             <div class="signal-rail" aria-hidden="true"></div>
@@ -71,7 +72,7 @@ const pages = [
       </section>
     </main>
     <footer class="shell footer">
-      <span>Pulse website preview · WEB-01</span>
+      <span>Pulse website preview · WEB-02</span>
       <a href="/proof/markdown/">Rendering fixture</a>
     </footer>
   </body>

@@ -9,3 +9,5 @@ src/content/docs/
 .env
 .env.*
 !.env.example
+public/latest/
+public/preview/
