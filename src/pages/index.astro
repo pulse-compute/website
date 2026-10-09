@@ -1,0 +1,78 @@
+---
+import '../styles/landing.css';
+import release from '../../.pulse-content/release.json';
+const pages = [
+  { title: 'Overview', description: 'Find the right layer of documentation.', href: '/latest/' },
+  { title: 'Get started', description: 'Create and verify your first project.', href: '/latest/getting-started/' },
+  { title: 'CLI reference', description: 'Inspect, diagnose, build, and report.', href: '/latest/reference/cli/' },
+  { title: 'Runtime API', description: 'Look up the application contract.', href: '/latest/api/' },
+  { title: 'Hello JSON', description: 'Read a complete, source-bound example.', href: '/latest/examples/01-hello-json/' },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Pulse — Write TypeScript. Compile to Wasm. Understand what you built." />
+    <title>Pulse — TypeScript to Wasm, without the guesswork</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-nav">
+      <div class="shell nav-inner">
+        <a href="/" class="logo" aria-label="Pulse home">
+          <svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 15h6l3-8 5 15 3-10 2 3h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          pulse<span class="compute">compute</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          <a href="/latest/">Docs</a>
+          <a href="https://github.com/pulse-compute/pulse">GitHub <span aria-hidden="true">↗</span></a>
+        </nav>
+        <div class="nav-actions">
+          <span class="version">{release.version}</span>
+          <a href="/latest/getting-started/" class="nav-cta">Start building <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-heading">
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="shell hero-content">
+          <div class="hero-kicker"><span class="live" aria-hidden="true"></span>OPEN SOURCE · TYPESCRIPT → WASM</div>
+          <h1 id="hero-heading"><span>Write TypeScript.</span><span>Compile to Wasm.</span><span class="accent">Understand what you built.</span></h1>
+          <p class="hero-deck">Familiar code. Explicit execution targets. And compiler-backed insight into the application you actually ship.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="/latest/reference/cli/#pulse-report">See the proof
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </a>
+            <a class="btn secondary" href="/latest/getting-started/">Get started <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="hero-tools" aria-label="Pulse developer tools">
+            <div class="signal-rail" aria-hidden="true"></div>
+            <div class="tool-beat"><strong>Inspect</strong><span>Trace the flow.</span></div>
+            <div class="tool-beat"><strong>Doctor</strong><span>Find the fault.</span></div>
+            <div class="tool-beat beat-three"><strong>Report</strong><span>See the proof.</span></div>
+          </div>
+          <a class="hero-end" href="#documentation">EXPLORE PULSE
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+        </div>
+      </section>
+      <section id="documentation" class="shell documentation" aria-labelledby="docs-heading">
+        <p class="section-label">DOCUMENTATION / {release.version}</p>
+        <h2 id="docs-heading">Start with the docs.</h2>
+        <div class="doc-grid">
+          {pages.map((page) => <a href={page.href} class="doc-card"><h3>{page.title} <span aria-hidden="true">↗</span></h3><p>{page.description}</p></a>)}
+        </div>
+      </section>
+    </main>
+    <footer class="shell footer">
+      <span>Pulse website preview · WEB-01</span>
+      <a href="/proof/markdown/">Rendering fixture</a>
+    </footer>
+  </body>
+</html>

@@ -19,11 +19,22 @@ ignored checkout and derived content. There is no editable documentation mirror.
 The lock contract and production versus preview requirements are defined in
 WEB-00; importer validation is WEB-02.
 
-## Current state
+## Renderer proof
 
-WEB-00 establishes ownership and the source lock. No frontend dependencies,
-site build or deployment pipeline are installed yet.
+WEB-01 uses Astro 7.3.8, Starlight 0.42.6 and Astro's Unified Markdown processor.
+The preview contains the v5 hero, five pinned beta.7 pages at their `/latest/`
+URLs, and a labeled Markdown rendering fixture. The bounded preparation script
+reads a separate checkout; generated Markdown, caches and output stay ignored.
 
-WEB-01 proves a candidate Astro/Starlight renderer with the supplied v5 hero
-and five representative pages from this pinned source. It must preserve the
-captured URLs and content anchors before the full migration proceeds.
+The [WEB-01 decision and reproduction procedure](https://github.com/pulse-compute/pulse/blob/10cac79d397110b86d5dbc8edd4feed0554fd284/docs/internal/web01/README.md)
+remain authoritative in Pulse. To work locally with an already prepared checkout:
+
+```bash
+npm ci
+PULSE_SOURCE_DIR=../pulse-beta7 npm run dev
+```
+
+Use `npm run build`, `npm run check`, `npm test`, `npm run verify:proof` and
+`npm run test:browser` for the bounded proof (see the procedure for prerequisites).
+This is a preview artifact: full import, landing demos, search/version UX and
+deployment follow WEB-02–06. It does not contain published exact-version trees.
