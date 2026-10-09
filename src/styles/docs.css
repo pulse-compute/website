@@ -1,0 +1,17 @@
+:root {
+  --sl-color-accent-low: #123b33;
+  --sl-color-accent: #91dfcd;
+  --sl-color-accent-high: #c8f0e5;
+  --sl-color-bg: #0c1116;
+  --sl-color-bg-nav: #0f161d;
+  --sl-color-bg-sidebar: #0f161d;
+  --sl-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d8f3ea;
+  --sl-color-accent: #246757;
+  --sl-color-accent-high: #16473e;
+  --sl-color-bg: #fff;
+  --sl-color-bg-nav: #f3f8f6;
+  --sl-color-bg-sidebar: #f3f8f6;
+}

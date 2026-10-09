@@ -5,6 +5,7 @@ dist/
 .pulse-content/
 .pulse-site-artifact/
 .pulse-site-preview/
+src/content/docs/
 .env
 .env.*
 !.env.example
