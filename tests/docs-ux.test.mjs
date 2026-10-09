@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { docsNavigation } from '../scripts/docs-navigation.mjs';
+import { validateVersionLinks } from '../scripts/version-links.mjs';
+import { retiredSections } from '../scripts/retired-anchors.mjs';
+const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
+const catalog = read('../src/data/version-links.json'), lock = read('../source-lock.json');
+test('navigation classifies every public page once, adapts to prefix, and rejects unowned sources', () => {
+  const pages = ['docs/README.md', 'docs/packages/README.md', 'docs/architecture/overview.md', 'docs/contributing/README.md', 'API.md', 'examples/test/README.md', 'docs/guides/routing.md', 'docs/maintainers/testing.md'].map((source, i) => ({ source, route: `page-${i}/`, title: source, hiddenInNavigation: source.includes('maintainers/') }));
+  for (const prefix of ['latest', 'preview']) {
+    const sidebar = docsNavigation({ pages, prefix });
+    assert.equal(sidebar.length, 7);
+    const links = sidebar.flatMap((section) => section.items.map((item) => item.link));
+    assert.deepEqual(links.sort(), pages.filter((p) => !p.hiddenInNavigation).map((p) => `/${prefix}/${p.route}`).sort());
+  }
+  assert.throws(() => docsNavigation({ pages: [...pages, { source: 'docs/unclassified.md' }], prefix: 'latest' }), /Unclassified/);
+});
+test('version links bind current catalog to lock and reject ambiguous or unsafe destinations', () => {
+  assert.equal(validateVersionLinks(catalog, lock), catalog);
+  for (const mutate of [
+    (c) => { c.origin = 'https://other.invalid'; },
+    (c) => { c.latest = '1.0.0-beta.8'; },
+    (c) => { c.source.commit = 'a'.repeat(40); },
+    (c) => { c.versions.push(c.versions[0]); },
+    (c) => { c.versions[1].status = 'current'; },
+    (c) => { c.versions[1].segment = '../latest'; },
+  ]) { const copy = structuredClone(catalog); mutate(copy); assert.throws(() => validateVersionLinks(copy, lock)); }
+  assert.ok(!catalog.versions.some((entry) => entry.version === '1.0.0-beta.5'), 'unpublished docs exception stays absent');
+  const source = { ...catalog.source, latest: catalog.latest, versions: catalog.versions };
+  assert.equal(validateVersionLinks(catalog, lock, source), catalog);
+  assert.throws(() => validateVersionLinks(catalog, lock, { ...source, versions: source.versions.slice(0, 2) }), /immutable published catalog/);
+});
+test('retired sections are explicit archive lookups and do not replace retained source anchors', () => {
+  assert.equal(retiredSections('docs/contributing/README.md', new Set(['contributing-documentation'])), '');
+  const html = retiredSections('docs/contributing/README.md', new Set());
+  assert.ok(html.includes('id="contributing-documentation"'));
+  assert.ok(html.includes('https://pulsecompute.io/v1.0.0-beta.7/contributing/#contributing-documentation'));
+  assert.ok(html.includes('data-pagefind-ignore'));
+  assert.equal(retiredSections('docs/getting-started.md', new Set()), '');
+});

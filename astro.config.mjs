@@ -4,9 +4,14 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 import remarkPulse from './scripts/remark-pulse.mjs';
+import { docsNavigation } from './scripts/docs-navigation.mjs';
+import { validateVersionLinks } from './scripts/version-links.mjs';
 
 const imported = JSON.parse(readFileSync(new URL('./.pulse-content/import-manifest.json', import.meta.url), 'utf8'));
 const prefix = `/${imported.prefix}/`;
+validateVersionLinks(JSON.parse(readFileSync(new URL('./src/data/version-links.json', import.meta.url), 'utf8')),
+  JSON.parse(readFileSync(new URL('./source-lock.json', import.meta.url), 'utf8')), imported.versionCatalog);
+if (imported.mode === 'published' && !imported.versionCatalog) throw new Error('Published source version catalog is required');
 const aliases = { name: 'pulse-source-aliases', hooks: { 'astro:config:setup': ({ injectRoute }) => {
   for (const route of Object.keys(imported.routeAliases)) injectRoute({
     pattern: prefix + route, entrypoint: fileURLToPath(new URL('./src/components/RouteAlias.astro', import.meta.url)),
@@ -20,24 +25,19 @@ export default defineConfig({
   // This bounded artifact is a preview, not a production/sitemap release.
   integrations: [aliases, starlight({
     title: 'Pulse',
-    description: 'Pulse documentation — WEB-02 source import',
+    description: 'Pulse documentation — explicit targets, inspectable behavior',
     defaultLocale: 'root',
     locales: { root: { label: 'English', lang: 'en' } },
     disable404Route: false,
-    pagefind: false,
+    pagefind: true,
     // Preserve literal diff prefixes in source code and copy text.
     expressiveCode: { textMarkers: false },
     head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' } }],
     editLink: { baseUrl: 'https://github.com/pulse-compute/pulse/' },
     customCss: ['./src/styles/docs.css'],
-    sidebar: [
-      { label: 'Overview', link: prefix },
-      { label: 'Get started', link: prefix + 'getting-started/' },
-      { label: 'CLI reference', link: prefix + 'reference/cli/' },
-      { label: 'API', link: prefix + 'api/' },
-      { label: 'Hello JSON example', link: prefix + 'examples/01-hello-json/' },
-      { label: 'Rendering fixture', link: '/proof/markdown/' },
-    ],
+    social: [{ icon: 'github', label: 'Pulse on GitHub', href: 'https://github.com/pulse-compute/pulse' }],
+    components: { PageTitle: './src/components/DocsPageTitle.astro' },
+    sidebar: docsNavigation(imported),
   })],
   markdown: { processor: unified({ smartypants: false, remarkPlugins: [remarkPulse] }) },
 });

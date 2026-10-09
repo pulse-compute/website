@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createLinkResolver } from './source-links.mjs';
+import { retiredSections } from './retired-anchors.mjs';
 
 // Preserve the old renderer's IDs, including its punctuation/space rules and
 // explicit-anchor override. Markdown structure stays with Astro's parser.
@@ -66,5 +67,7 @@ export default function remarkPulse() {
         node.url = resolveLink(node.url, source);
       }
     });
+    const retired = retiredSections(source, used);
+    if (retired) tree.children.push({ type: 'html', value: retired });
   };
 }

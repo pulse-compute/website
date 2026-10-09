@@ -1,14 +1,21 @@
 ---
 import imported from '../../.pulse-content/import-manifest.json';
+import { retirements, archivedAnchor } from '../../scripts/retired-anchors.mjs';
+import '../styles/docs.css';
 const route = Astro.url.pathname.slice(`/${imported.prefix}/`.length);
 const target = `/${imported.prefix}/${imported.routeAliases[route as keyof typeof imported.routeAliases]}`;
+const retirement = retirements.find((entry) => entry.kind === 'page-retired' && entry.route === route);
 ---
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8" /><meta name="robots" content="noindex, nofollow" /><title>Pulse documentation moved</title></head>
-<body><main><h1>Documentation moved</h1><a id="destination" href={target}>Continue to the current page</a></main>
+<body class="pulse-alias"><main><h1>{retirement ? 'Historical documentation' : 'Documentation moved'}</h1><a id="destination" href={target}>Continue to the current page</a>
+{retirement && <section data-retired-page><p>{retirement.reason} Current testing guidance is linked above; it does not replace these measurements. Each historical section is linked to its beta.7 exact URL.</p>
+<ul>{retirement.anchors.map((anchor) => <li id={anchor}><a href={archivedAnchor(retirement, anchor)}>{anchor}</a></li>)}</ul></section>}
+</main>
 <script>
 const link = document.getElementById('destination') as HTMLAnchorElement;
-const target = link.getAttribute('href')! + location.search + location.hash;
+const retired = document.querySelector('[data-retired-page]');
+const target = link.getAttribute('href')! + location.search + (retired ? '' : location.hash);
 link.href = target;
-location.replace(target);
+if (!retired) location.replace(target);
 </script></body></html>

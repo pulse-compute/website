@@ -113,6 +113,13 @@ export function readImport({ source, lock, previewCommit, lockBytes = JSON.strin
     contract: contractReceipt, pages: pages.map(clean), assets: assets.map(clean),
     sourceAliases: contract.sourceAliases, routeAliases: contract.routeAliases,
   };
+  if (!previewCommit && entries.has('release/documentation-versions.json')) {
+    const path = 'release/documentation-versions.json', input = read(path);
+    const catalog = JSON.parse(decode(input.bytes));
+    if (catalog.schemaVersion !== 'pulse.documentation-versions.v1' || !Array.isArray(catalog.versions)) throw new Error('Unsupported published version catalog');
+    receipt.versionCatalog = { path, blob: input.blob, sha256: sha256(input.bytes), latest: catalog.latest,
+      versions: catalog.versions.map(({ version, segment, channel, releasedAt, status }) => ({ version, segment, channel, releasedAt, status })) };
+  }
   return { receipt, manifest, pages, assets };
 }
 export function writeImport(root, imported, probe) {
@@ -125,10 +132,11 @@ export function writeImport(root, imported, probe) {
     const header = [ '---', `title: ${JSON.stringify(page.title)}`, `pulseSource: ${JSON.stringify(page.source)}`,
       `editUrl: ${JSON.stringify(`https://github.com/${receipt.repository}/blob/${receipt.commit}/${page.source}`)}`,
       `sidebar: { hidden: ${page.hiddenInNavigation} }`, `pagefind: ${!page.hiddenInSearch}`,
+      ...(page.hiddenInNavigation ? ['prev: false', 'next: false'] : []),
       ...(receipt.mode === 'unreleased-preview' ? ['banner: { content: "Unreleased source preview" }'] : []), '---', '' ].join('\n');
     put(join(stage, 'docs', receipt.prefix, page.route, 'index.md'), header + page.markdown);
   }
-  if (probe) put(join(stage, 'docs/proof/markdown.md'), '---\ntitle: Markdown rendering probe\n---\n\n' + probe);
+  if (probe) put(join(stage, 'docs/proof/markdown.md'), '---\ntitle: Markdown rendering probe\npagefind: false\nprev: false\nnext: false\n---\n\n' + probe);
   mkdirSync(join(stage, 'assets'), { recursive: true });
   for (const asset of assets) put(join(stage, 'assets', asset.route), asset.bytes);
   const docs = join(root, 'src/content/docs');

@@ -57,5 +57,21 @@ remains authoritative in Pulse ([companion PR #256](https://github.com/pulse-com
 Use `npm run verify:landing` and `npm run test:landing` for its artifact and
 mobile/keyboard/modal/no-JS checks, alongside the source/docs checks above.
 
-This remains a preview artifact. Full navigation/search/version UX, protected
-delivery and archive cutover follow WEB-04–06.
+## Documentation UX
+
+WEB-04 classifies every public page into seven navigation sections, enables static
+Pagefind search, retains native mobile navigation and light/dark/automatic themes,
+and adds source/version labels with exact-release links. Maintainer pages stay
+directly readable but outside navigation/search. Current-source previews explain
+all 39 retired beta.7 anchors through explicit historical links.
+
+The [WEB-04 documentation UX procedure](https://github.com/pulse-compute/pulse/blob/08612cecdfecf37f075edaa29646aeb46c4497cf/docs/internal/web04/README.md)
+owns baseline selection, version-catalog maintenance, retirement decisions and
+validation ([companion PR #257](https://github.com/pulse-compute/pulse/pull/257)).
+Run `npm run verify:docs` with its canonical baseline inputs and
+`npm run test:docs` for full search-corpus and responsive/keyboard/theme/no-JS checks.
+`npm run build` clears disposable output before rendering; it never copies
+historical version trees into the new artifact.
+
+This remains a preview artifact. Protected delivery and archive cutover follow
+WEB-05–06.

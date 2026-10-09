@@ -5,8 +5,31 @@
   --sl-color-bg: #0c1116;
   --sl-color-bg-nav: #0f161d;
   --sl-color-bg-sidebar: #0f161d;
+  --sl-content-width: 48rem;
   --sl-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
 }
+.pulse-doc-context { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.pulse-doc-eyebrow { font-size: .75rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--sl-color-text-accent); }
+.pulse-doc-source, .pulse-nojs { font-size: .8125rem; color: var(--sl-color-gray-2); overflow-wrap: anywhere; }
+.pulse-doc-source { margin-top: .75rem; }
+.pulse-doc-source a { color: var(--sl-color-text-accent); }
+.pulse-versions { position: relative; max-width: 100%; font-size: .8125rem; }
+.pulse-versions summary { cursor: pointer; padding: .4rem .65rem; border: 1px solid var(--sl-color-gray-5); border-radius: .4rem; overflow-wrap: anywhere; }
+.pulse-versions[open] summary { background: var(--sl-color-accent-low); }
+.pulse-versions nav { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 10; padding: .75rem; width: min(21rem, calc(100vw - 3rem)); max-height: 65vh; overflow-y: auto; background: var(--sl-color-bg-nav); border: 1px solid var(--sl-color-gray-5); border-radius: .5rem; box-shadow: var(--sl-shadow-lg); }
+.pulse-versions nav a { display: block; padding: .45rem; text-decoration: none; border-radius: .25rem; color: var(--sl-color-white); }
+.pulse-versions nav a:hover { background: var(--sl-color-accent-low); }
+.pulse-versions nav span { color: var(--sl-color-gray-2); }
+.pulse-versions nav p { font-size: .75rem; color: var(--sl-color-gray-2); margin: .25rem .45rem .5rem; }
+:where(a, button, summary, select, input):focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 3px; }
+.pulse-retirement { margin-top: 2rem; padding: 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: .5rem; font-size: .875rem; }
+.pulse-retirement li { scroll-margin-top: calc(var(--sl-nav-height) + 1rem); }
+.pulse-alias { margin: 0; background: #0c1116; color: #dbe6e9; font-family: var(--sl-font); line-height: 1.65; }
+.pulse-alias main { max-width: 48rem; margin: 3rem auto; padding: 0 1.5rem; }
+.pulse-alias a { color: #91dfcd; overflow-wrap: anywhere; }
+.pulse-alias li { margin-top: .75rem; scroll-margin-top: 1rem; }
+@media (max-width: 30rem) { .pulse-doc-context { align-items: flex-start; flex-direction: column; } .pulse-versions nav { left: 0; right: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 :root[data-theme='light'] {
   --sl-color-accent-low: #d8f3ea;
   --sl-color-accent: #246757;
