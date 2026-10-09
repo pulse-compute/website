@@ -9,6 +9,10 @@ const screenshots = fileURLToPath(new URL('../.pulse-site-preview/', import.meta
 const imported = JSON.parse(readFileSync(new URL('../.pulse-content/import-manifest.json', import.meta.url), 'utf8'));
 const prefix = `/${imported.prefix}/`;
 const routes = ['/', prefix + '', prefix + 'getting-started/', prefix + 'reference/cli/', prefix + 'api/', prefix + 'examples/01-hello-json/', '/proof/markdown/'];
+async function openReference(sidebar) {
+  const label = sidebar.getByText('Reference', { exact: true });
+  if (!await label.evaluate((node) => node.closest('details').open)) await label.click();
+}
 let browser;
 async function context(options) {
   const session = await createBrowserContext(options);
@@ -51,6 +55,7 @@ try {
       assert.equal(await sidebar.evaluate((node) => node.matches(':popover-open')), false, 'mobile menu closes with Escape');
       await menu.focus();
       await page.keyboard.press('Enter');
+      await openReference(sidebar);
       await sidebar.getByRole('link', { name: 'API', exact: true }).click();
       assert.equal(new URL(page.url()).pathname, prefix + 'api/', 'mobile docs navigation');
     }
@@ -75,6 +80,7 @@ try {
   }
   await page.goto('https://proof.invalid' + prefix);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await openReference(page.locator('#starlight__sidebar'));
   await page.locator('#starlight__sidebar').getByRole('link', { name: 'API', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, prefix + 'api/', 'no-JS mobile navigation');
   // The proof emits no published exact-version tree and must not redirect one.

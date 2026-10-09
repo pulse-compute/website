@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "pulse.website-retired-anchors.v1",
+  "publishedCommit": "be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb",
+  "comparisonCommit": "05e926830d940d53f08ebd5867ac939b9b291d6d",
+  "archiveSegment": "v1.0.0-beta.7",
+  "entries": [
+    {
+      "source": "docs/contributing/README.md",
+      "route": "contributing/",
+      "kind": "section-retired",
+      "reason": "This historical section was removed during source documentation consolidation.",
+      "anchors": [
+        "contributing-documentation"
+      ]
+    },
+    {
+      "source": "docs/maintainers/compiler-efficiency-p01.md",
+      "route": "maintainers/compiler-efficiency-p01/",
+      "kind": "page-retired",
+      "reason": "Historical compiler measurements were retired from current documentation.",
+      "anchors": [
+        "compiler-efficiency-p01-baseline-and-next-task-packets",
+        "classification-and-source-identity",
+        "cloud-environment-packet",
+        "viceroy-version-boundary",
+        "p02-prerequisite-replay-and-environment-handoff",
+        "clean-baseline-replay",
+        "ps4-reconciliation-and-revised-r01",
+        "p02-packet-measurement-and-traces-authorized-prerequisite-blocked",
+        "p03-packet-synthetic-paritystress-corpus-do-not-dispatch",
+        "coordination-and-gates",
+        "s01-addendum-portable-replay-and-synthetic-measurement-24-september-2026",
+        "s02-addendum-hand-authored-semantic-oracles-24-september-2026",
+        "s03-addendum-source-sharing-and-the-optimized-wasm-boundary-24-september-2026",
+        "s03-implementation-retain-shared-bodies-before-binaryen-optimization",
+        "bounded-merging-proof-after-s03",
+        "workloads-and-outcome",
+        "compile-and-execution-costs",
+        "reproduction-and-evidence-identity",
+        "production-integration-after-the-bounded-and-guest-link-proofs-24-september-2026",
+        "bounded-native-size-recipe-24-september-2026",
+        "b01-internal-router-handler-boundary-contract-and-controls-24-september-2026",
+        "current-handoff-and-loss-of-function-ownership",
+        "candidate-internal-boundary-for-a-subsequent-implementation-pass",
+        "t01-batch-the-existing-retention-policy-24-september-2026",
+        "b02-terminal-http-route-bodies-24-september-2026",
+        "b03-final-bounded-handler-functions-24-september-2026",
+        "sc01-schema-cost-and-registry-scope-24-september-2026",
+        "registry-scaling-proof",
+        "selected-follow-up-and-limits",
+        "sc02-share-exact-fastly-scalar-projectors",
+        "paired-production-evidence",
+        "controls-and-reproduction",
+        "mem01-fastly-schema-materialization-and-ownership-25-september-2026",
+        "measurement-and-controls",
+        "ownership-result",
+        "reproduction-and-evidence-limits"
+      ]
+    },
+    {
+      "source": "docs/maintainers/documentation-system.md",
+      "route": "maintainers/documentation-system/",
+      "kind": "section-retired",
+      "reason": "This historical section was removed during source documentation consolidation.",
+      "anchors": [
+        "publishing-the-site"
+      ]
+    },
+    {
+      "source": "docs/maintainers/testing.md",
+      "route": "maintainers/testing/",
+      "kind": "section-retired",
+      "reason": "This historical section was removed during source documentation consolidation.",
+      "anchors": [
+        "jwt-and-crypto-proof-seals"
+      ]
+    }
+  ]
+}

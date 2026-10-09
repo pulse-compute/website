@@ -1,0 +1,39 @@
+---
+import PageTitle from '@astrojs/starlight/components/PageTitle.astro';
+import imported from '../../.pulse-content/import-manifest.json';
+import lock from '../../source-lock.json';
+import catalog from '../data/version-links.json';
+const page = imported.pages.find((page) => page.source === Astro.locals.starlightRoute.entry.data.pulseSource);
+const published = imported.mode === 'published';
+const currentLabel = published ? `${imported.releaseVersion} · latest` : 'Unreleased source preview';
+const sourceHref = `https://github.com/${imported.repository}/tree/${imported.commit}`;
+---
+<div class="pulse-doc-context" data-pagefind-ignore>
+  <span class="pulse-doc-eyebrow">{page?.hiddenInNavigation ? 'Maintainer reference' : 'Documentation'}</span>
+  <details class="pulse-versions">
+    <summary>{currentLabel}</summary>
+    <nav aria-label="Documentation versions">
+      <p>Exact releases on pulsecompute.io</p>
+      {published && page && <a data-exact-page href={`${catalog.origin}/${lock.tag}/${page.route}`}>This page in {lock.releaseVersion}</a>}
+      {catalog.versions.map((entry) => <a href={`${catalog.origin}/${entry.segment}/`}>{entry.version} <span>overview{entry.status === 'current' ? ' · current' : ''}</span></a>)}
+      <p>Choose an overview to browse that release. Unavailable exact URLs do not fall back to latest.</p>
+    </nav>
+  </details>
+</div>
+<PageTitle />
+<p class="pulse-doc-source" data-pagefind-ignore>
+  <a href={sourceHref}>Source {imported.commit.slice(0, 12)}</a>
+  {published ? <span> · Published {imported.tag}</span> : <span> · Preview; package release remains {lock.releaseVersion}</span>}
+</p>
+<noscript><p class="pulse-nojs">Search needs JavaScript. Browse the documentation menu or this page’s contents.</p></noscript>
+<script>
+  // The exact current page has a known route. Preserve its query and fragment;
+  // historical releases deliberately use labeled overview links.
+  const exact = document.querySelector<HTMLAnchorElement>('[data-exact-page]');
+  if (exact) exact.href += location.search + location.hash;
+  window.addEventListener('hashchange', () => {
+    if (!exact) return;
+    const url = new URL(exact.href);
+    url.search = location.search; url.hash = location.hash; exact.href = url.href;
+  });
+</script>

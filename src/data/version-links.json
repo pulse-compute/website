@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "pulse.website-version-links.v1",
+  "origin": "https://pulsecompute.io",
+  "source": {
+    "commit": "be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb",
+    "path": "release/documentation-versions.json",
+    "sha256": "8e3d62f5f14dd30fef68eb07290d86e4cdf406594f73dd8895162a5d9e820cd8"
+  },
+  "latest": "1.0.0-beta.7",
+  "versions": [
+    {
+      "version": "1.0.0-beta.7",
+      "segment": "v1.0.0-beta.7",
+      "channel": "beta",
+      "releasedAt": "2026-10-07",
+      "status": "current"
+    },
+    {
+      "version": "1.0.0-beta.6",
+      "segment": "v1.0.0-beta.6",
+      "channel": "beta",
+      "releasedAt": "2026-10-04",
+      "status": "archived"
+    },
+    {
+      "version": "1.0.0-beta.4",
+      "segment": "v1.0.0-beta.4",
+      "channel": "beta",
+      "releasedAt": "2026-09-14",
+      "status": "archived"
+    },
+    {
+      "version": "1.0.0-beta.3",
+      "segment": "v1.0.0-beta.3",
+      "channel": "beta",
+      "releasedAt": "2026-09-14",
+      "status": "archived"
+    },
+    {
+      "version": "1.0.0-beta.2",
+      "segment": "v1.0.0-beta.2",
+      "channel": "beta",
+      "releasedAt": "2026-09-13",
+      "status": "archived"
+    },
+    {
+      "version": "1.0.0-beta.1",
+      "segment": "v1.0.0-beta.1",
+      "channel": "beta",
+      "releasedAt": "2026-08-01",
+      "status": "archived"
+    }
+  ]
+}
