@@ -1,5 +1,29 @@
 # Pulse website
 
 Website presentation and deployment for [Pulse](https://github.com/pulse-compute/pulse).
+Product READMEs, documentation, generated references and operational procedures
+remain authoritative in the Pulse monorepo.
 
-Product documentation and READMEs remain authoritative in the Pulse monorepo. This repository is being established through the WEB migration tickets.
+## Migration contract
+
+The [WEB-00 contract](https://github.com/pulse-compute/pulse/blob/8d43f1679529772c4387924f7bfc2e85958a00be/docs/internal/web00/README.md)
+owns the source import boundary, existing routes/anchors, archive preservation,
+beta.8 release-workflow reconciliation and WEB-01–07 implementation handoffs.
+That link pins the WEB-00 implementation packet; its [PR is #248](https://github.com/pulse-compute/pulse/pull/248).
+
+## Selected source
+
+`source-lock.json` pins published `v1.0.0-beta.7` at
+`be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb`. Website builds use a separate,
+ignored checkout and derived content. There is no editable documentation mirror.
+The lock contract and production versus preview requirements are defined in
+WEB-00; importer validation is WEB-02.
+
+## Current state
+
+WEB-00 establishes ownership and the source lock. No frontend dependencies,
+site build or deployment pipeline are installed yet.
+
+WEB-01 proves a candidate Astro/Starlight renderer with the supplied v5 hero
+and five representative pages from this pinned source. It must preserve the
+captured URLs and content anchors before the full migration proceeds.
