@@ -113,7 +113,7 @@ export function readImport({ source, lock, previewCommit, lockBytes = JSON.strin
     contract: contractReceipt, pages: pages.map(clean), assets: assets.map(clean),
     sourceAliases: contract.sourceAliases, routeAliases: contract.routeAliases,
   };
-  return { receipt, pages, assets };
+  return { receipt, manifest, pages, assets };
 }
 export function writeImport(root, imported, probe) {
   // Validation finishes before disposable output is replaced. No archives touched.
@@ -138,6 +138,7 @@ export function writeImport(root, imported, probe) {
   for (const prefix of ['latest', 'preview']) rmSync(join(root, 'public', prefix), { recursive: true, force: true });
   mkdirSync(join(root, 'public'), { recursive: true }); renameSync(join(stage, 'assets'), join(root, 'public', receipt.prefix));
   put(join(root, '.pulse-content/import-manifest.json'), JSON.stringify(receipt, null, 2) + '\n');
+  if (imported.landing) put(join(root, '.pulse-content/landing.json'), JSON.stringify(imported.landing, null, 2) + '\n');
   put(join(root, '.pulse-content/release.json'), JSON.stringify({ version: receipt.mode === 'published' ? receipt.releaseVersion : 'Unreleased preview',
     manifestVersion: receipt.releaseVersion, prefix: receipt.prefix, sourceCommit: receipt.commit, mode: receipt.mode }, null, 2) + '\n');
   rmSync(stage, { recursive: true, force: true });

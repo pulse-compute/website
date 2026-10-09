@@ -7,6 +7,7 @@ import { parseHtml, findAll, attribute, textContent, content } from '../tests/ht
 const root = fileURLToPath(new URL('../', import.meta.url));
 const receipt = JSON.parse(readFileSync(resolve(root, '.pulse-content/import-manifest.json')));
 assert.equal(receipt.lockSha256, sha256(readFileSync(resolve(root, 'source-lock.json'))), 'Source lock bytes differ from import provenance');
+const demos = JSON.parse(readFileSync(resolve(root, 'src/data/demo-assets.json')));
 const dist = resolve(root, 'dist');
 const documents = new Map();
 const idsOf = (node) => findAll(node, (n) => attribute(n, 'id') !== undefined).map((n) => attribute(n, 'id'));
@@ -60,7 +61,8 @@ function scan(dir, prefix = '') {
   }
 }
 scan(dist);
-assert.deepEqual(html.sort(), ['index.html', '404.html', 'proof/markdown/index.html', ...receipt.pages.map((p) => `${receipt.prefix}/${p.route}index.html`), ...Object.keys(receipt.routeAliases).map((r) => `${receipt.prefix}/${r}index.html`)].sort(), 'Unexpected pages or exact-version output');
+for (const asset of demos.assets) assert.equal(sha256(readFileSync(resolve(dist, '.' + asset.path))), asset.sha256, `${asset.path}: fixture bytes changed`);
+assert.deepEqual(html.sort(), ['index.html', '404.html', 'proof/markdown/index.html', ...demos.assets.filter((a) => a.path.endsWith('.html')).map((a) => a.path.slice(1)), ...receipt.pages.map((p) => `${receipt.prefix}/${p.route}index.html`), ...Object.keys(receipt.routeAliases).map((r) => `${receipt.prefix}/${r}index.html`)].sort(), 'Unexpected pages or exact-version output');
 if (process.env.PULSE_BASELINE) {
   const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE), 'utf8'));
   assert.equal(receipt.mode, 'published'); assert.equal(receipt.commit, baseline.sourceCommit); assert.equal(receipt.tree, baseline.sourceTree);

@@ -1,35 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readFile, mkdir } from 'node:fs/promises';
-import { resolve, extname } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { createBrowserContext } from './browser-context.mjs';
 
-const output = fileURLToPath(new URL('../dist/', import.meta.url));
 const screenshots = fileURLToPath(new URL('../.pulse-site-preview/', import.meta.url));
 const imported = JSON.parse(readFileSync(new URL('../.pulse-content/import-manifest.json', import.meta.url), 'utf8'));
 const prefix = `/${imported.prefix}/`;
 const routes = ['/', prefix + '', prefix + 'getting-started/', prefix + 'reference/cli/', prefix + 'api/', prefix + 'examples/01-hello-json/', '/proof/markdown/'];
-const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml' };
-const launchOptions = {
-  executablePath: process.env.PULSE_BROWSER_EXECUTABLE || undefined,
-  args: process.env.PULSE_BROWSER_SINGLE_PROCESS === '1' ? ['--single-process', '--no-zygote'] : [],
-};
 let browser;
 async function context(options) {
-  browser = await chromium.launch(launchOptions);
-  const context = await browser.newContext(options);
-  // Serve only the built artifact through Playwright; no server, remote assets,
-  // Pulse checkout, account/session, or production network access is required.
-  await context.route('**/*', async (route) => {
-    const url = new URL(route.request().url());
-    if (url.origin !== 'https://proof.invalid') return route.abort();
-    const file = resolve(output, '.' + url.pathname, url.pathname.endsWith('/') ? 'index.html' : '');
-    if (!file.startsWith(output)) return route.abort();
-    try { await route.fulfill({ body: await readFile(file), contentType: mime[extname(file)] || 'application/octet-stream' }); }
-    catch { await route.fulfill({ status: 404, body: await readFile(resolve(output, '404.html')), contentType: 'text/html' }); }
-  });
-  return context;
+  const session = await createBrowserContext(options);
+  browser = session.browser;
+  return session.context;
 }
 try {
   for (const width of [1440, 768, 390, 320]) {
@@ -54,7 +38,9 @@ try {
     assert.equal(await page.locator(':focus').innerText(), 'Skip to content', 'keyboard skip link');
     await page.keyboard.press('Enter');
     await page.locator('.hero-actions .secondary').click();
-    assert.equal(new URL(page.url()).pathname, prefix + 'getting-started/', 'hero documentation CTA');
+    assert.equal(new URL(page.url()).hash, '#get-started', 'hero start CTA');
+    await page.locator('#quickstart-link').click();
+    assert.equal(new URL(page.url()).pathname, prefix + 'getting-started/', 'quickstart CTA');
     if (width <= 768) {
       const menu = page.getByRole('button', { name: 'Menu', exact: true });
       await menu.focus();

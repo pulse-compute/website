@@ -1,0 +1,56 @@
+---
+import demos from '../data/demo-assets.json';
+const desktop = demos.assets.find((asset) => asset.role === 'arc-report-desktop')!;
+const mobile = demos.assets.find((asset) => asset.role === 'arc-report-mobile')!;
+const report = demos.assets.find((asset) => asset.role === 'arc-report')!;
+---
+<section id="report" class="report-section" aria-labelledby="report-heading"><div class="shell">
+  <div class="report-intro"><div><div class="section-label"><span class="index">01 /</span> COMPILER-BACKED VISIBILITY</div>
+    <h2 id="report-heading" class="section-title">See your application.<br/>Not just your source.</h2>
+    <p class="section-desc">Explore a report of your compiled application. Trace routes, schemas and resources to their evidence.</p>
+  </div><div class="micro-note"><span class="tiny-pulse" aria-hidden="true"></span> Illustrative ARC evidence</div></div>
+  <div class="demo-window" aria-label="ARC report and comparison design fixtures">
+    <div class="demo-toolbar"><div class="demo-controls"><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="demo-path">pulse / <b>ARC evidence</b></span></div>
+      <nav class="demo-tabrow" aria-label="Evidence views"><a id="tab-report" href="#report-stage" class="demo-tab active" data-stage="report">Report</a><a id="tab-compare" href="#compare-stage" class="demo-tab" data-stage="compare">Compare <span class="tab-new">CONCEPT</span></a></nav>
+    </div>
+    <div class="demo-preview" id="demo-preview">
+      <div class="evidence-stage" id="report-stage" aria-labelledby="tab-report">
+        <picture><source media="(max-width: 500px)" srcset={mobile.path} width={mobile.width} height={mobile.height} />
+          <img class="report-shot" src={desktop.path} width={desktop.width} height={desktop.height} loading="lazy" decoding="async" alt="Illustrative ARC report showing route inventory, registered paths and handler sizes" />
+        </picture>
+        <div class="demo-overlay"><button id="open-report" type="button" hidden aria-haspopup="dialog">Explore the interactive report <span aria-hidden="true">↗</span></button><span>Routes · Schemas · Resources · Evidence</span></div>
+      </div>
+<div class="evidence-stage compare-stage" id="compare-stage" aria-labelledby="tab-compare">
+  <div class="compare-intro">
+    <div><div class="cmp-eyebrow">PULSE / REPORT COMPARE</div><h3>Only what changed.</h3><p>Review the build difference. Trace it to its evidence.</p></div>
+    <div class="compare-ref"><span>BEFORE <b>sample.a</b></span><span aria-hidden="true">→</span><span>AFTER <b>sample.b</b></span></div>
+  </div>
+  <div class="compare-metrics" aria-label="Summary changes">
+    <div class="cmp-metric"><span>Artifact</span><strong>255 → 248 <small>KiB</small></strong><em class="delta-down">−7 KiB</em></div>
+    <div class="cmp-metric"><span>Routes</span><strong>23 → 24</strong><em>+1 net</em></div>
+    <div class="cmp-metric"><span>Schemas</span><strong>19 → 20</strong><em>+1</em></div>
+    <div class="cmp-metric"><span>Removed</span><strong class="quiet cmp-removal-total">1 route</strong><em>from previous build</em></div>
+  </div>
+  <div class="compare-list-head"><span>CHANGED RECORDS</span><span>5 illustrative changes <span class="small-sep">·</span> select a row for evidence</span></div>
+  <div class="cmp-list">
+    <details class="cmp-row" open><summary><span class="cmp-sign add">+</span><span class="cmp-main"><strong>POST <span>/api/admin/tokens/:id/rotate</span></strong><small>Route registration added</small></span><span class="cmp-tag">Added</span><span class="cmp-arrow" aria-hidden="true">⌄</span></summary>
+      <div class="cmp-detail"><span class="cmp-diff-add">+ POST /api/admin/tokens/:id/rotate</span><span class="cmp-source">src/routes/admin.ts:137 <span class="small-sep">·</span> source provenance</span></div>
+    </details>
+    <details class="cmp-row"><summary><span class="cmp-sign add">+</span><span class="cmp-main"><strong>GET <span>/api/admin/usage</span></strong><small>Route registration added</small></span><span class="cmp-tag">Added</span><span class="cmp-arrow" aria-hidden="true">⌄</span></summary><div class="cmp-detail"><span class="cmp-diff-add">+ GET /api/admin/usage</span><span class="cmp-source">src/routes/activity.ts:158 <span class="small-sep">·</span> source provenance</span></div></details>
+    <details class="cmp-row removed-row"><summary><span class="cmp-sign removed">−</span><span class="cmp-main"><strong>DELETE <span>/api/admin/legacy-tokens/:id</span></strong><small>Route registration removed</small></span><span class="cmp-tag removed">Removed</span><span class="cmp-arrow" aria-hidden="true">⌄</span></summary><div class="cmp-detail removed-detail"><span class="cmp-diff-remove">− DELETE /api/admin/legacy-tokens/:id</span><span class="cmp-source">Previous: src/routes/admin.ts:101 <span class="small-sep">·</span> no longer registered</span></div></details>
+    <details class="cmp-row"><summary><span class="cmp-sign changed">±</span><span class="cmp-main"><strong>ChatRequest <span>schema</span></strong><small>5 → 6 properties</small></span><span class="cmp-tag subtle">Modified</span><span class="cmp-arrow" aria-hidden="true">⌄</span></summary><div class="cmp-detail"><span class="cmp-diff-add">+ maxTokens <span class="cmp-info">optional · integer</span></span><span class="cmp-source">src/contracts.ts <span class="small-sep">·</span> descriptor evidence</span></div></details>
+    <details class="cmp-row"><summary><span class="cmp-sign changed">±</span><span class="cmp-main"><strong>POST <span>/api/chat/completions</span></strong><small>Handler body 10.5 → 11.7 KiB</small></span><span class="cmp-tag subtle">Modified</span><span class="cmp-arrow" aria-hidden="true">⌄</span></summary><div class="cmp-detail"><span class="cmp-diff-add">+ 1.2 KiB <span class="cmp-info">mapped handler body · fixture</span></span><span class="cmp-source">src/routes/chat.ts:67 <span class="small-sep">·</span> mapped size evidence</span></div></details>
+  </div>
+  <div class="compare-smallprint">Synthetic baseline + ARC design fixture. This is a UI concept, not a measured build comparison.</div>
+</div>
+    </div>
+  </div>
+  <div class="report-foot"><p><b>ARC design fixture</b> · Illustrative data, not measured production results</p><a href={report.path} target="_blank" rel="noopener">Open standalone fixture ↗</a></div>
+</div></section>
+<dialog id="report-modal" aria-labelledby="report-modal-title" aria-describedby="report-modal-label">
+  <div class="modal-inner"><div class="modal-header"><div><h2 id="report-modal-title">Pulse Report</h2><p id="report-modal-label">ARC design fixture · Illustrative data</p></div><button type="button" class="modal-close" id="close-report" autofocus>Close <span aria-hidden="true">✕</span></button></div>
+    <p id="report-loading" role="status">Loading the interactive fixture…</p>
+    <iframe id="report-frame" class="report-frame" title="Interactive ARC Pulse Report design fixture" sandbox="allow-scripts allow-downloads" data-src={report.path} hidden></iframe>
+    <a class="modal-fallback" href={report.path} target="_blank" rel="noopener">Open the fixture in a separate tab ↗</a>
+  </div>
+</dialog>

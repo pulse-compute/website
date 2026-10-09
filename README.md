@@ -43,5 +43,19 @@ Alternatively set `PULSE_SOURCE_DIR` to a clean checkout at the locked full SHA.
 Run `npm run build`, `npm run check`, `npm test`, `npm run verify:import`,
 `npm run verify:proof` and `npm run test:browser`; see the canonical procedure
 for baseline comparison, browser prerequisites and native-contract preview mode.
-This remains a preview artifact. Full landing, navigation/search/version UX,
-protected delivery and archive cutover follow WEB-03–06.
+## Full landing
+
+WEB-03 implements the v5 landing with responsive report screenshots, an on-demand
+sandboxed ARC report, a labeled Compare concept, explicit profile choices and a
+release-bound CLI command. The handler comes from the selected Hello JSON source;
+ARC/Compare figures remain illustrative. Screenshots and report assets have
+content-derived filenames and provenance metadata; the page embeds no large
+base64 payload.
+
+The [WEB-03 landing procedure](https://github.com/pulse-compute/pulse/blob/1238a32f5141cf9c3632d13e68047837e4750f49/docs/internal/web03/README.md)
+remains authoritative in Pulse ([companion PR #256](https://github.com/pulse-compute/pulse/pull/256)).
+Use `npm run verify:landing` and `npm run test:landing` for its artifact and
+mobile/keyboard/modal/no-JS checks, alongside the source/docs checks above.
+
+This remains a preview artifact. Full navigation/search/version UX, protected
+delivery and archive cutover follow WEB-04–06.

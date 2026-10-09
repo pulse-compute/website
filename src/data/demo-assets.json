@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "pulse.website-demo-assets.v1",
+  "conceptSha256": "d2edf3b0c765014bc02d4e038e1ea6c973bf037cfc9740065acea422a2c68d58",
+  "label": "ARC design fixture · Illustrative data, not measured production results",
+  "assets": [
+    {
+      "role": "arc-report-desktop",
+      "sourceSha256": "4456e3023556f345c11e18421a3394d9d649cbc623407dc5da3526d19bd83b57",
+      "width": 1234,
+      "height": 1147,
+      "path": "/demos/arc-report-desktop-4456e3023556.png",
+      "sha256": "4456e3023556f345c11e18421a3394d9d649cbc623407dc5da3526d19bd83b57",
+      "bytes": 147242
+    },
+    {
+      "role": "arc-report-mobile",
+      "sourceSha256": "2afc71845287576505b748ae75a9007e655e0e4c11def632085c8aa4f4d987f0",
+      "width": 430,
+      "height": 1184,
+      "path": "/demos/arc-report-mobile-2afc71845287.png",
+      "sha256": "2afc71845287576505b748ae75a9007e655e0e4c11def632085c8aa4f4d987f0",
+      "bytes": 79033
+    },
+    {
+      "role": "arc-report",
+      "sourceSha256": "4fb0dbdfb90f20bebb3e702eb50f1cd30f8e4b8cb38bb0a1ec7e1394717874f9",
+      "transform": "sandbox-escape-bridge.v1",
+      "dataSha256": "e9b3464a511983143f68be63d54384d8bbeddc5eaa3b8f5ff2cf588b717b1210",
+      "path": "/demos/arc-report-769a1e5d7f92.html",
+      "sha256": "769a1e5d7f92fd72a96d0b2aec29a55b519f1a2eb0e06c36146953b8943b5b74",
+      "bytes": 196585
+    }
+  ]
+}
