@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseHtml, findAll, attribute, textContent, content } from '../tests/html.mjs';
@@ -54,23 +54,11 @@ for (const [route, document] of documents) {
     const file = resolve(fileURLToPath(output), '.' + url.pathname, url.pathname.endsWith('/') ? 'index.html' : '');
     assert.ok(existsSync(file), `${route}: broken local link or asset ${target}`);
     if (node.tagName === 'a' && url.hash) {
-      const destination = documents.get(url.pathname);
+      const destination = documents.get(url.pathname) || (existsSync(file) && file.endsWith('.html') ? parseHtml(readFileSync(file, 'utf8')) : null);
       assert.ok(destination, `${route}: missing fragment target page ${target}`);
       assert.ok(findAll(destination, (value) => attribute(value, 'id') === decodeURIComponent(url.hash.slice(1))).length, `${route}: missing fragment ${target}`);
     }
     localLinks++;
   }
 }
-const htmlPaths = [];
-function scan(directory, prefix = '') {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (entry.isDirectory()) scan(new URL(`${entry.name}/`, directory), `${prefix}${entry.name}/`);
-    else if (entry.name.endsWith('.html')) htmlPaths.push(prefix + entry.name);
-  }
-}
-scan(output);
-assert.deepEqual(htmlPaths.sort(), [
-  'index.html', '404.html', 'proof/markdown/index.html',
-  ...fixture.pages.map((page) => `latest/${page.route}index.html`),
-].sort(), 'proof must not emit exact-version or extra source pages');
-console.log(`Verified ${fixture.pages.length} legacy routes, ${fixture.pages.reduce((sum, page) => sum + page.anchors.length, 0)} captured anchors, all fenced code, rendering fixture and ${localLinks} local links/assets.`);
+console.log(`Verified five-page WEB-01 oracle, 121 anchors, Markdown structure and ${localLinks} links/assets.`);

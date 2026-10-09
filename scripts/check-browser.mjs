@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readFile, mkdir } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +7,9 @@ import { chromium } from 'playwright';
 
 const output = fileURLToPath(new URL('../dist/', import.meta.url));
 const screenshots = fileURLToPath(new URL('../.pulse-site-preview/', import.meta.url));
-const routes = ['/', '/latest/', '/latest/getting-started/', '/latest/reference/cli/', '/latest/api/', '/latest/examples/01-hello-json/', '/proof/markdown/'];
+const imported = JSON.parse(readFileSync(new URL('../.pulse-content/import-manifest.json', import.meta.url), 'utf8'));
+const prefix = `/${imported.prefix}/`;
+const routes = ['/', prefix + '', prefix + 'getting-started/', prefix + 'reference/cli/', prefix + 'api/', prefix + 'examples/01-hello-json/', '/proof/markdown/'];
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml' };
 const launchOptions = {
   executablePath: process.env.PULSE_BROWSER_EXECUTABLE || undefined,
@@ -42,12 +45,16 @@ try {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
       assert.equal(overflow, false, `${width}px ${route}: horizontal overflow`);
     }
+    await page.goto('https://proof.invalid' + prefix + 'alpha-scope/?mode=read#preview-scope');
+    await page.waitForURL('**/preview-scope/?mode=read#preview-scope');
+    assert.equal(new URL(page.url()).search, '?mode=read');
+    assert.equal(new URL(page.url()).hash, '#preview-scope');
     await page.goto('https://proof.invalid/');
     await page.keyboard.press('Tab');
     assert.equal(await page.locator(':focus').innerText(), 'Skip to content', 'keyboard skip link');
     await page.keyboard.press('Enter');
     await page.locator('.hero-actions .secondary').click();
-    assert.equal(new URL(page.url()).pathname, '/latest/getting-started/', 'hero documentation CTA');
+    assert.equal(new URL(page.url()).pathname, prefix + 'getting-started/', 'hero documentation CTA');
     if (width <= 768) {
       const menu = page.getByRole('button', { name: 'Menu', exact: true });
       await menu.focus();
@@ -59,11 +66,11 @@ try {
       await menu.focus();
       await page.keyboard.press('Enter');
       await sidebar.getByRole('link', { name: 'API', exact: true }).click();
-      assert.equal(new URL(page.url()).pathname, '/latest/api/', 'mobile docs navigation');
+      assert.equal(new URL(page.url()).pathname, prefix + 'api/', 'mobile docs navigation');
     }
     if (process.env.PULSE_SCREENSHOTS === '1') {
       await mkdir(screenshots, { recursive: true });
-      for (const [label, route] of [['hero', '/'], ['docs', '/latest/getting-started/']]) {
+      for (const [label, route] of [['hero', '/'], ['docs', prefix + 'getting-started/']]) {
         await page.goto('https://proof.invalid' + route);
         await page.screenshot({ path: resolve(screenshots, `${label}-${width}.png`), fullPage: true });
       }
@@ -80,14 +87,18 @@ try {
     const region = page.locator(route === '/' ? '.hero-deck' : '.sl-markdown-content');
     assert.ok((await region.innerText()).length > 50, `${route}: no-JS reading`);
   }
-  await page.goto('https://proof.invalid/latest/');
+  await page.goto('https://proof.invalid' + prefix);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.locator('#starlight__sidebar').getByRole('link', { name: 'API', exact: true }).click();
-  assert.equal(new URL(page.url()).pathname, '/latest/api/', 'no-JS mobile navigation');
+  assert.equal(new URL(page.url()).pathname, prefix + 'api/', 'no-JS mobile navigation');
   // The proof emits no published exact-version tree and must not redirect one.
+  await page.goto('https://proof.invalid' + prefix + 'alpha-scope/?mode=read#current-beta-scope');
+  assert.equal(await page.locator('#destination').getAttribute('href'), prefix + 'preview-scope/', 'no-JS alias fallback');
+  await page.locator('#destination').click();
+  assert.equal(new URL(page.url()).pathname, prefix + 'preview-scope/');
   const missing = await page.goto('https://proof.invalid/v1.0.0-beta.7/api/');
   assert.equal(missing.status(), 404);
   assert.equal(new URL(page.url()).pathname, '/v1.0.0-beta.7/api/');
   await noJs.close();
-  console.log(`Browser proof passed: Chromium ${browser.version()}, 7 routes at 1440/768/390/320px, keyboard/mobile navigation, and no-JS reading.`);
+  console.log(`Browser proof passed: Chromium ${browser.version()}, 7 routes at 1440/768/390/320px, keyboard/mobile navigation, query/fragment-preserving aliases and no-JS reading/fallback.`);
 } finally { await browser?.close(); }
