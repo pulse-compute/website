@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import { readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseHtml, findAll, attribute, textContent } from '../tests/html.mjs';
+import { sha256 } from './source-import.mjs';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const landing = JSON.parse(readFileSync(resolve(root, '.pulse-content/landing.json')));
+const demos = JSON.parse(readFileSync(resolve(root, 'src/data/demo-assets.json')));
+const html = readFileSync(resolve(root, 'dist/index.html'), 'utf8');
+const document = parseHtml(html);
+const byId = (id) => findAll(document, (node) => attribute(node, 'id') === id)[0];
+assert.ok(Buffer.byteLength(html) < 40_000, 'Landing must not embed the report/screenshots');
+assert.ok(!html.includes('base64,') && !html.includes('srcdoc='));
+assert.equal(findAll(document, (node) => node.tagName === 'h1').length, 1);
+const ids = findAll(document, (node) => attribute(node, 'id')).map((node) => attribute(node, 'id'));
+assert.equal(new Set(ids).size, ids.length, 'Duplicate landing IDs');
+for (const id of ['report', 'report-stage', 'compare-stage', 'development', 'get-started']) assert.ok(byId(id), `${id}: section missing`);
+assert.equal(attribute(byId('compare-stage'), 'hidden'), undefined, 'Compare must remain readable without JS');
+assert.equal(findAll(byId('compare-stage'), (node) => node.tagName === 'details').length, 5);
+assert.ok(textContent(byId('compare-stage')).includes('This is a UI concept, not a measured build comparison.'));
+assert.ok(textContent(document).includes('Illustrative data, not measured production results'));
+const editorCode = findAll(document, (node) => node.tagName === 'pre')[0];
+assert.equal(textContent(editorCode), landing.example.code, 'Canonical handler bytes changed');
+const frame = byId('report-frame');
+assert.equal(attribute(frame, 'src'), undefined); assert.equal(attribute(frame, 'srcdoc'), undefined);
+assert.equal(attribute(frame, 'sandbox'), 'allow-scripts allow-downloads');
+assert.ok(frame.attrs.some((attr) => attr.name === 'hidden'));
+assert.equal(byId('report-modal').tagName, 'dialog');
+const picture = findAll(document, (node) => node.tagName === 'picture')[0];
+assert.ok(picture); assert.equal(attribute(findAll(picture, (node) => node.tagName === 'img')[0], 'loading'), 'lazy');
+if (landing.mode === 'published') {
+  assert.equal(textContent(byId('install-command')), landing.installCommand);
+  assert.ok(textContent(document).includes(landing.versionLabel));
+} else {
+  assert.equal(byId('install-command'), undefined); assert.equal(byId('copy-command'), undefined);
+  assert.ok(textContent(document).includes('Unreleased preview'));
+  assert.ok(textContent(document).includes('Install the CLI from the published quickstart.'));
+}
+for (const asset of demos.assets) {
+  assert.equal(sha256(readFileSync(resolve(root, 'public', '.' + asset.path))), asset.sha256);
+  assert.equal(sha256(readFileSync(resolve(root, 'dist', '.' + asset.path))), asset.sha256);
+  assert.equal(statSync(resolve(root, 'dist', '.' + asset.path)).size, asset.bytes);
+  assert.ok(asset.path.includes(asset.sha256.slice(0, 12)), 'Demo asset must have a content-derived name');
+}
+const report = demos.assets.find((asset) => asset.role === 'arc-report');
+assert.equal(attribute(frame, 'data-src'), report.path);
+const reportHtml = readFileSync(resolve(root, 'public', '.' + report.path), 'utf8');
+const bridge = readFileSync(resolve(root, 'src/scripts/report-escape.js'), 'utf8');
+assert.ok(reportHtml.includes(`<script>${bridge}</script>`), 'Stale sandbox bridge');
+assert.ok(reportHtml.includes(`'sha256-${Buffer.from(sha256(bridge), 'hex').toString('base64')}'`), 'Bridge CSP hash missing');
+assert.equal(sha256(/<script id="pulse-report-data"[^>]*>(.*?)<\/script>/s.exec(reportHtml)[1]), report.dataSha256, 'Fixture data changed');
+console.log(`Verified ${Buffer.byteLength(html)}-byte landing, release-bound code/command, five labeled changes and ${demos.assets.length} separate hash-verified fixture assets (${landing.mode}).`);

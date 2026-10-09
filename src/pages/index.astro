@@ -1,79 +1,70 @@
 ---
 import '../styles/landing.css';
-import release from '../../.pulse-content/release.json';
-const prefix = `/${release.prefix}/`;
-const pages = [
-  { title: 'Overview', description: 'Find the right layer of documentation.', href: prefix + '' },
-  { title: 'Get started', description: 'Create and verify your first project.', href: prefix + 'getting-started/' },
-  { title: 'CLI reference', description: 'Inspect, diagnose, build, and report.', href: prefix + 'reference/cli/' },
-  { title: 'Runtime API', description: 'Look up the application contract.', href: prefix + 'api/' },
-  { title: 'Hello JSON', description: 'Read a complete, source-bound example.', href: prefix + 'examples/01-hello-json/' },
-];
+import landing from '../../.pulse-content/landing.json';
+import ReportDemo from '../components/ReportDemo.astro';
+const prefix = `/${landing.prefix}/`;
+const repository = 'https://github.com/pulse-compute/pulse';
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="robots" content="noindex, nofollow" />
-    <meta name="description" content="Pulse — Write TypeScript. Compile to Wasm. Understand what you built." />
-    <title>Pulse — TypeScript to Wasm, without the guesswork</title>
-  </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-nav">
-      <div class="shell nav-inner">
-        <a href="/" class="logo" aria-label="Pulse home">
-          <svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 15h6l3-8 5 15 3-10 2 3h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          pulse<span class="compute">compute</span>
-        </a>
-        <nav class="nav-links" aria-label="Primary">
-          <a href={prefix}>Docs</a>
-          <a href="https://github.com/pulse-compute/pulse">GitHub <span aria-hidden="true">↗</span></a>
-        </nav>
-        <div class="nav-actions">
-          <span class="version">{release.version}</span>
-          <a href={prefix + 'getting-started/'} class="nav-cta">Start building <span aria-hidden="true">↗</span></a>
-        </div>
-      </div>
-    </header>
-    <main id="main">
-      <section class="hero" aria-labelledby="hero-heading">
-        <div class="hero-grid" aria-hidden="true"></div>
-        <div class="shell hero-content">
-          <div class="hero-kicker"><span class="live" aria-hidden="true"></span>OPEN SOURCE · TYPESCRIPT → WASM</div>
-          <h1 id="hero-heading"><span>Write TypeScript.</span><span>Compile to Wasm.</span><span class="accent">Understand what you built.</span></h1>
-          <p class="hero-deck">Familiar code. Explicit execution targets. And compiler-backed insight into the application you actually ship.</p>
-          <div class="hero-actions">
-            <a class="btn primary" href={prefix + 'reference/cli/#pulse-report'}>See the proof
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </a>
-            <a class="btn secondary" href={prefix + 'getting-started/'}>Get started <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="hero-tools" aria-label="Pulse developer tools">
-            <div class="signal-rail" aria-hidden="true"></div>
-            <div class="tool-beat"><strong>Inspect</strong><span>Trace the flow.</span></div>
-            <div class="tool-beat"><strong>Doctor</strong><span>Find the fault.</span></div>
-            <div class="tool-beat beat-three"><strong>Report</strong><span>See the proof.</span></div>
-          </div>
-          <a class="hero-end" href="#documentation">EXPLORE PULSE
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          </a>
-        </div>
-      </section>
-      <section id="documentation" class="shell documentation" aria-labelledby="docs-heading">
-        <p class="section-label">DOCUMENTATION / {release.version}</p>
-        <h2 id="docs-heading">Start with the docs.</h2>
-        <div class="doc-grid">
-          {pages.map((page) => <a href={page.href} class="doc-card"><h3>{page.title} <span aria-hidden="true">↗</span></h3><p>{page.description}</p></a>)}
-        </div>
-      </section>
-    </main>
-    <footer class="shell footer">
-      <span>Pulse website preview · WEB-02</span>
-      <a href="/proof/markdown/">Rendering fixture</a>
-    </footer>
-  </body>
-</html>
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" /><meta name="robots" content="noindex, nofollow" />
+<meta name="description" content="Pulse — Write TypeScript. Compile to Wasm. Understand what you built." />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<title>Pulse — TypeScript to Wasm, without the guesswork</title>
+</head><body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-nav"><div class="shell nav-inner">
+<a href="/" class="logo" aria-label="Pulse home"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 15h6l3-8 5 15 3-10 2 3h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>pulse<span class="compute">compute</span></a>
+<nav class="nav-links" aria-label="Primary"><a href="#report">Report</a><a href="#development">How it works</a><a href="#get-started">Get started</a><a href={prefix + 'getting-started/'}>Docs ↗</a></nav>
+<div class="nav-actions"><span class="version">{landing.versionLabel}</span><a class="nav-github" href="https://github.com/pulse-compute/pulse" target="_blank" rel="noopener" aria-label="Pulse on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.75-1.31-3.75-1.31-.51-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.2 3.37 1.56.1-.73.4-1.24.73-1.52-2.48-.28-5.09-1.24-5.09-5.48 0-1.21.43-2.2 1.14-2.98-.11-.28-.5-1.4.11-2.93 0 0 .93-.3 3.05 1.13a10.6 10.6 0 0 1 5.55 0c2.12-1.43 3.05-1.13 3.05-1.13.61 1.53.23 2.65.11 2.93.71.78 1.13 1.77 1.13 2.98 0 4.25-2.61 5.2-5.1 5.48.42.36.8 1.07.8 2.15V22c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg></a><a href="#get-started" class="nav-cta">Start building <span aria-hidden="true">↗</span></a></div>
+</div></header>
+<main id="main">
+<section class="hero" aria-labelledby="hero-heading"><div class="hero-grid" aria-hidden="true"></div><div class="shell hero-content">
+{landing.mode !== 'published' && <p class="hero-preview">Unreleased source preview</p>}
+<div class="hero-kicker"><span class="live" aria-hidden="true"></span> OPEN SOURCE · TYPESCRIPT → WASM</div>
+<h1 id="hero-heading"><span>Write TypeScript.</span><span>Compile to Wasm.</span><span class="accent">Understand what you built.</span></h1>
+<p class="hero-deck">Familiar code. Explicit execution targets. And compiler-backed insight into the application you actually ship.</p>
+<div class="hero-actions"><a class="btn primary" href="#report">See the proof <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="btn secondary" href="#get-started">Get started <span aria-hidden="true">↗</span></a></div>
+<div class="hero-tools" aria-label="Pulse developer tools">
+  <div class="signal-rail" aria-hidden="true"><span class="signal-runner"></span></div>
+  <div class="tool-beat beat-one"><strong>Inspect</strong><span>Trace the flow.</span></div>
+  <div class="tool-beat beat-two"><strong>Doctor</strong><span>Find the fault.</span></div>
+  <div class="tool-beat beat-three"><strong>Report</strong><span>See the proof.</span></div>
+</div>
+<a class="hero-end" href="#report">EXPLORE THE EXPERIENCE <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+</div></section>
+
+<ReportDemo />
+<section id="development" class="product-section" aria-labelledby="development-heading"><div class="shell product-grid">
+  <div class="product-copy"><div class="section-label"><span class="index">02 /</span> FAMILIAR BY DESIGN</div>
+    <h2 id="development-heading" class="section-title">A familiar language.<br/>A deliberate target.</h2>
+    <p class="section-desc">Write the service once. Select a Native Wasm or JavaScript profile explicitly. The compiler reports Native eligibility.</p>
+    <div class="statement-list"><div class="statement"><span class="n">01</span><span><strong>TypeScript first.</strong> One canonical application contract.</span></div><div class="statement"><span class="n">02</span><span><strong>Explicit target.</strong> You choose the host and execution profile.</span></div><div class="statement"><span class="n">03</span><span><strong>Clear boundaries.</strong> Unsupported Native source produces diagnostics.</span></div></div>
+  </div>
+  <div class="editor"><div class="editor-bar"><div class="editor-path">src/index.ts</div><span class="editor-meta">TYPESCRIPT</span></div>
+    <pre tabindex="0" aria-label="Selected-source Hello JSON handler"><code>{landing.example.code}</code></pre>
+    <a class="editor-source" href={prefix + 'examples/01-hello-json/#handler'}>Hello JSON · selected source ↗</a>
+    <fieldset class="editor-status target-switch"><legend class="minor">TARGET PROFILE · EXPLORE EXPLICIT CHOICES</legend>
+      <label class="target-choice"><input id="target-native" type="radio" name="target" value="native" checked />{landing.targets[0].label} / Native Wasm</label>
+      <label class="target-choice"><input id="target-node" type="radio" name="target" value="javascript" />{landing.targets[1].label} / JavaScript</label>
+      <p class="target-description native-profile">Native profile → Produces Wasm from eligible Pulse source. Unsupported source fails with diagnostics.</p>
+      <p class="target-description node-profile">JavaScript profile → Explicitly packages the application's JavaScript source graph. Native eligibility is checked separately.</p>
+      <p class="profile-note">Illustrative profile choices. This preview does not compile or deploy code. <a href={prefix + 'concepts/targets-and-hosts/'}>Read the target contract ↗</a></p>
+    </fieldset>
+  </div>
+</div></section>
+<section class="mcp-band" aria-labelledby="mcp-heading"><div class="shell mcp-inner"><div class="mcp-intro">
+  <div class="mcp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3h6v6H9zM3 15h6v6H3zM15 15h6v6h-6zM12 9v3m0 0H6v3m6-3h6v3" stroke-linecap="round" stroke-linejoin="round" /></svg></div>
+  <div><h2 id="mcp-heading">Give your AI assistant a better starting point.</h2><p>Versioned contracts, starter examples and diagnostic guidance through a bounded read-only MCP service.</p></div>
+</div><a class="mcp-link" href={prefix + 'examples/12-pulse-context-mcp/'}>Explore Pulse MCP ↗</a></div></section>
+<section id="get-started" class="start-section" aria-labelledby="start-heading"><div class="shell">
+  <div class="section-label"><span class="index">03 /</span> START SMALL. GO DEEPER WHEN YOU NEED TO.</div>
+  <h2 id="start-heading" class="section-title">Build something.<br/>See what it becomes.</h2>
+  <p class="section-desc">Start with familiar TypeScript. Use Inspect, Doctor and Report to understand what you built.</p>
+  {landing.installCommand ? <><div class="terminal"><span class="prompt" aria-hidden="true">$</span><code id="install-command">{landing.installCommand}</code><button type="button" class="copy" id="copy-command" hidden>Copy</button></div><p class="copy-status" id="copy-status" role="status" aria-live="polite"></p></> : <p class="preview-note">Unreleased source preview. Install the CLI from the published quickstart.</p>}
+  <div class="start-secondary"><a id="quickstart-link" href={prefix + 'getting-started/'}>Read the quickstart ↗</a><a href={repository}>Explore GitHub ↗</a>{!landing.installCommand && <a href={landing.publishedQuickstart}>Published quickstart ↗</a>}</div>
+</div></section>
+</main>
+<footer class="footer"><div class="shell footer-inner"><div><a href="/" class="logo">pulse</a><span class="muted">Open source · {landing.license}</span></div><nav class="footer-links" aria-label="Footer"><a href={prefix}>Docs</a><a href={prefix + 'examples/'}>Examples</a><a href={repository}>GitHub</a></nav></div></footer>
+<script>import '../scripts/landing';</script>
+</body></html>

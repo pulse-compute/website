@@ -1,0 +1,23 @@
+import { readFile } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+const output = fileURLToPath(new URL('../dist/', import.meta.url));
+const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+export async function createBrowserContext(options) {
+  const browser = await chromium.launch({
+    executablePath: process.env.PULSE_BROWSER_EXECUTABLE || undefined,
+    args: process.env.PULSE_BROWSER_SINGLE_PROCESS === '1' ? ['--single-process', '--no-zygote'] : [],
+  });
+  const context = await browser.newContext(options);
+  // Credential-free artifact serving. No web server or external access needed.
+  await context.route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== 'https://proof.invalid') return route.abort();
+    const file = resolve(output, '.' + url.pathname, url.pathname.endsWith('/') ? 'index.html' : '');
+    if (!file.startsWith(output)) return route.abort();
+    try { await route.fulfill({ body: await readFile(file), contentType: mime[extname(file)] || 'application/octet-stream' }); }
+    catch { await route.fulfill({ status: 404, body: await readFile(resolve(output, '404.html')), contentType: 'text/html' }); }
+  });
+  return { browser, context };
+}
