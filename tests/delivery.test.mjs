@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { hash, json, object, cache, verifyArtifact, safePath, files } from '../scripts/artifact.mjs';
-import { deliver, filesystemAdapter, productionGuard, awsOptions, awsAdapter, verifyNpm, verifyPublic, cdn, responsePolicyGate, exactProof } from '../scripts/delivery.mjs';
+import { deliver, filesystemAdapter, productionGuard, awsOptions, awsAdapter, verifyNpm, verifyReleaseTag, verifyPublic, cdn, responsePolicyGate, exactProof } from '../scripts/delivery.mjs';
 import { validateRun, validateArtifact, selectArtifact, verifyBinding } from '../scripts/github-artifact.mjs';
 const sha = 'a'.repeat(40), sourceSha = 'b'.repeat(40), digest = 'c'.repeat(64);
 function fixture(t) {
@@ -36,7 +36,7 @@ function fixture(t) {
     await adapter.put('pulse/deployments/exact/v1.2.3.json', proofBody, { contentType: 'application/json; charset=utf-8', cacheControl: cache.immutable, sha256: hash(proofBody) });
   };
   const npm = async (checked) => ({ artifactSha256: checked.digest, sourceCommit: sourceSha });
-  return { root, artifact, candidate, config, adapter, seed, npm, put, exactObjects };
+  return { root, artifact, candidate, config, adapter, seed, npm, tag: async () => ({ tag: lock.tag, commit: sourceSha }), put, exactObjects };
 }
 const instant = { attempts: 1, delayMs: 0 };
 test('artifact inventory rejects changed bytes, metadata, extras, traversal and symlinks', (t) => {
@@ -160,4 +160,16 @@ test('inventory sorts full paths when a source asset and page share a stem', (t)
   const f = fixture(t); f.put('site/latest/policy.json', 'asset'); f.put('site/latest/policy/index.html', 'page');
   const inventory = files(f.artifact); assert.deepEqual(inventory, [...inventory].sort());
   assert.ok(inventory.indexOf('site/latest/policy.json') < inventory.indexOf('site/latest/policy/index.html'));
+});
+
+test('docs rechecks lightweight/annotated Pulse tags and rejects moved, deleted or cyclic tags', async (t) => {
+  const f = fixture(t);
+  assert.equal((await verifyReleaseTag(f.candidate, async () => Response.json({ object: { type: 'commit', sha: sourceSha } }))).commit, sourceSha);
+  assert.equal((await verifyReleaseTag(f.candidate, async (url) => Response.json({ object: url.includes('/ref/') ? { type: 'tag', sha } : { type: 'commit', sha: sourceSha } }))).commit, sourceSha);
+  await assert.rejects(verifyReleaseTag(f.candidate, async () => Response.json({ object: { type: 'commit', sha } })), /no longer resolves/);
+  await assert.rejects(verifyReleaseTag(f.candidate, async () => new Response(null, { status: 404 })), /HTTP 404/);
+  await assert.rejects(verifyReleaseTag(f.candidate, async () => Response.json({ object: { type: 'tag', sha } })), /annotated/);
+  await f.seed(); let writes = 0;
+  await assert.rejects(deliver({ ...f, phase: 'docs', tag: async () => { throw new Error('tag moved'); }, adapter: { read: f.adapter.read, put: async () => writes++ }, retryOptions: instant }), /tag moved/);
+  assert.equal(writes, 0);
 });

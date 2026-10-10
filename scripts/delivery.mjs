@@ -101,6 +101,21 @@ async function fetchBounded(fetcher, url, options = {}) {
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${url}`);
   return response;
 }
+
+export async function verifyReleaseTag(candidate, fetcher = fetch) {
+  const source = candidate.manifest.source;
+  const api = 'https://api.github.com/repos/pulse-compute/pulse';
+  let identity = (await (await fetchBounded(fetcher, `${api}/git/ref/tags/${encodeURIComponent(source.tag)}`)).json()).object;
+  const seen = new Set();
+  for (let depth = 0; identity?.type === 'tag' && depth < 4; depth++) {
+    if (!/^[a-f0-9]{40}$/.test(identity.sha || '') || seen.has(identity.sha)) throw new Error('Invalid annotated release tag');
+    seen.add(identity.sha);
+    identity = (await (await fetchBounded(fetcher, `${api}/git/tags/${identity.sha}`)).json()).object;
+  }
+  if (identity?.type !== 'commit' || identity.sha !== source.commit) throw new Error('Published Pulse tag no longer resolves to selected source');
+  return { tag: source.tag, commit: identity.sha };
+}
+
 export async function verifyNpm(candidate, fetcher = fetch) {
   const release = candidate.release, registry = release.publication?.registry;
   if (registry !== 'https://registry.npmjs.org' || !Array.isArray(release.packages) || !release.packages.length) throw new Error('Invalid released npm catalog');
@@ -189,10 +204,11 @@ export async function verifyPublic(candidate, config, phase, fetcher = fetch, re
   }
   return { checked: paths.length, phase, artifactSha256: candidate.digest };
 }
-export async function deliver({ artifact, config, adapter, phase, npm = verifyNpm, purge, publicCheck, retryOptions }) {
+export async function deliver({ artifact, config, adapter, phase, npm = verifyNpm, tag = verifyReleaseTag, purge, publicCheck, retryOptions }) {
   validateConfig(config); const candidate = verifyArtifact(artifact), selected = selection(candidate, phase);
   if (!selected.length) throw new Error('Empty deployment selection');
   // All gates precede writes. Exact trees and legacy receipts are read-only.
+  if (phase === 'docs') await tag(candidate);
   const exact = phase === 'docs' ? await exactProof(candidate, config, adapter) : null;
   const npmReport = phase === 'docs' ? await npm(candidate) : null;
   if (npmReport && (npmReport.artifactSha256 !== candidate.digest || npmReport.sourceCommit !== candidate.manifest.source.commit)) throw new Error('npm verification binding differs');
