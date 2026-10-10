@@ -1,0 +1,163 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
+import { hash, json, object, cache, verifyArtifact, safePath, files } from '../scripts/artifact.mjs';
+import { deliver, filesystemAdapter, productionGuard, awsOptions, awsAdapter, verifyNpm, verifyPublic, cdn, responsePolicyGate, exactProof } from '../scripts/delivery.mjs';
+import { validateRun, validateArtifact, selectArtifact, verifyBinding } from '../scripts/github-artifact.mjs';
+const sha = 'a'.repeat(40), sourceSha = 'b'.repeat(40), digest = 'c'.repeat(64);
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'web05-')); t.after(() => rmSync(root, { recursive: true, force: true }));
+  const artifact = join(root, 'artifact'); mkdirSync(artifact);
+  const put = (path, body) => { mkdirSync(dirname(join(artifact, path)), { recursive: true }); writeFileSync(join(artifact, path), body); };
+  const lock = { schemaVersion: 'pulse.website-source.v1', repository: 'pulse-compute/pulse', commit: sourceSha, tag: 'v1.2.3', releaseVersion: '1.2.3' };
+  const release = { releaseVersion: '1.2.3', documentation: { origin: 'https://pulsecompute.io', basePath: '/' }, publication: { registry: 'https://registry.npmjs.org' }, packages: [{ name: '@pulse-compute/cli', version: '1.2.3' }] };
+  put('source-lock.json', json(lock)); put('release-manifest.json', json(release));
+  put('import-manifest.json', json({ commit: sourceSha, tree: sha, resolvedTag: sourceSha, mode: 'published', lockSha256: hash(json(lock)), manifest: { sha256: hash(json(release)) } }));
+  put('response-policy.json', json({ contentSecurityPolicy: "default-src 'self'", demoContentSecurityPolicy: "default-src 'self'; frame-ancestors 'self'" }));
+  put('package-facts.json', json([{ name: '@pulse-compute/cli', version: '1.2.3', dependencies: {}, optionalDependencies: {}, peerDependencies: {} }]));
+  const paths = ['index.html', 'favicon.svg', '_astro/index.abcdef.css', 'demos/arc-report-123456789abc.html', 'latest/index.html', 'latest/getting-started/index.html', '404.html', 'versions.json', 'website-manifest.json', 'pagefind/pagefind.js'];
+  for (const path of paths) put('site/' + path, path);
+  const evidence = ['source-lock.json', 'import-manifest.json', 'release-manifest.json', 'response-policy.json', 'package-facts.json'].map((path) => ({ path, sha256: hash(readFileSync(join(artifact, path))) }));
+  const manifest = { schemaVersion: 'pulse.website-artifact.v1', website: { repository: 'pulse-compute/website', commit: sha, tree: sha }, source: { ...lock, tree: sha }, production: true,
+    build: { runId: 42, attempt: 1, event: 'push' }, evidence, objects: paths.sort().map((path) => object(path, readFileSync(join(artifact, 'site', path)))) };
+  put('artifact.json', json(manifest));
+  const config = { schemaVersion: 'pulse.website-deployment.v1', repository: 'pulse-compute/website', origin: 'https://pulsecompute.io', basePath: '/', objectPrefix: 'pulse', environment: 'website-production', checksWorkflow: '.github/workflows/checks.yml', productionEnabled: false, activeWriter: 'pulse-compute/pulse', exactReleases: {} };
+  const adapter = filesystemAdapter(join(root, 'store')), candidate = verifyArtifact(artifact);
+  const exactObjects = ['index.html', 'getting-started/index.html', 'reference/cli/index.html', 'release-manifest.json', 'site-version-manifest.json'].map((file) => {
+    const path = `v1.2.3/${file}`, bytes = Buffer.from(path); return { path, bytes: bytes.length, sha256: hash(bytes), contentType: file.endsWith('.json') ? 'application/json; charset=utf-8' : 'text/html; charset=utf-8', cacheControl: cache.immutable };
+  });
+  const proofBody = json({ schemaVersion: 'pulse.website-exact.v1', releaseVersion: '1.2.3', sourceCommit: sourceSha, objects: exactObjects });
+  config.exactReleases['1.2.3'] = { sourceCommit: sourceSha, receiptPath: 'deployments/exact/v1.2.3.json', receiptSha256: hash(proofBody) };
+  const seed = async () => {
+    for (const entry of exactObjects) await adapter.put('pulse/' + entry.path, Buffer.from(entry.path), entry);
+    await adapter.put('pulse/deployments/exact/v1.2.3.json', proofBody, { contentType: 'application/json; charset=utf-8', cacheControl: cache.immutable, sha256: hash(proofBody) });
+  };
+  const npm = async (checked) => ({ artifactSha256: checked.digest, sourceCommit: sourceSha });
+  return { root, artifact, candidate, config, adapter, seed, npm, put, exactObjects };
+}
+const instant = { attempts: 1, delayMs: 0 };
+test('artifact inventory rejects changed bytes, metadata, extras, traversal and symlinks', (t) => {
+  const f = fixture(t); assert.equal(verifyArtifact(f.artifact).manifest.objects.length, 10);
+  f.put('site/index.html', 'changed'); assert.throws(() => verifyArtifact(f.artifact), /bytes\/metadata/);
+  f.put('site/index.html', 'index.html'); f.put('extra', 'extra'); assert.throws(() => verifyArtifact(f.artifact), /unsealed/); rmSync(join(f.artifact, 'extra'));
+  symlinkSync(join(f.artifact, 'site/index.html'), join(f.artifact, 'link')); assert.throws(() => verifyArtifact(f.artifact), /Symlink/); rmSync(join(f.artifact, 'link'));
+  const changed = structuredClone(f.candidate.manifest); changed.objects[0].cacheControl = 'private'; f.put('artifact.json', json(changed)); assert.throws(() => verifyArtifact(f.artifact), /metadata/);
+  for (const path of ['../secret', '/secret', 'latest/../index.html', 'latest//index.html', 'latest/a\\b', 'latest/%2e%2e']) assert.throws(() => safePath(path));
+});
+test('landing is independent of npm/docs and preserves unrelated/exact/legacy objects', async (t) => {
+  const f = fixture(t); await f.seed(); await f.adapter.put('pulse/legacy', Buffer.from('retained'), { contentType: 'x', cacheControl: 'x' });
+  const writes = []; const adapter = { read: f.adapter.read, put: async (...args) => { writes.push(args[0]); return f.adapter.put(...args); } };
+  await deliver({ ...f, phase: 'landing', adapter, npm: () => { throw new Error('must not run'); }, retryOptions: instant });
+  assert.equal(writes.filter((key) => !key.includes('/deployments/')).at(-1), 'pulse/index.html');
+  assert.ok(writes.every((key) => !/\/latest\/|\/pagefind\/|\/v1/.test(key)));
+  assert.equal((await adapter.read('pulse/legacy')).body.toString(), 'retained');
+  assert.equal((await adapter.read('pulse/v1.2.3/index.html')).body.toString(), 'v1.2.3/index.html');
+  const count = writes.length; await deliver({ ...f, phase: 'landing', adapter, retryOptions: instant }); assert.equal(writes.length, count);
+});
+test('immutable metadata or byte collision fails before any mutable write', async (t) => {
+  const f = fixture(t), path = '_astro/index.abcdef.css';
+  await f.adapter.put('pulse/' + path, Buffer.from(path), { ...object(path, Buffer.from(path)), cacheControl: 'private' });
+  let writes = 0;
+  await assert.rejects(deliver({ ...f, phase: 'landing', adapter: { read: f.adapter.read, put: async () => writes++ }, retryOptions: instant }), /Immutable collision/);
+  assert.equal(writes, 0);
+  await f.adapter.put('pulse/' + path, Buffer.from('bad'), object(path, Buffer.from(path)));
+  await assert.rejects(deliver({ ...f, phase: 'landing', retryOptions: instant }), /Immutable collision/);
+});
+test('docs requires preserved exact bytes, source and npm binding before writes', async (t) => {
+  const f = fixture(t); let writes = 0;
+  const adapter = { read: f.adapter.read, put: async (...args) => { writes++; return f.adapter.put(...args); } };
+  await assert.rejects(deliver({ ...f, adapter, phase: 'docs', retryOptions: instant }), /preservation receipt/); assert.equal(writes, 0);
+  await f.seed(); await assert.rejects(deliver({ ...f, adapter, phase: 'docs', npm: async () => { throw new Error('unpublished'); }, retryOptions: instant }), /unpublished/); assert.equal(writes, 0);
+  await assert.rejects(deliver({ ...f, adapter, phase: 'docs', npm: async () => ({ artifactSha256: digest }), retryOptions: instant }), /binding/); assert.equal(writes, 0);
+  await f.adapter.put('pulse/v1.2.3/index.html', Buffer.from('changed'), f.exactObjects[0]);
+  await assert.rejects(deliver({ ...f, adapter, phase: 'docs', retryOptions: instant }), /Published exact/); assert.equal(writes, 0);
+});
+test('interrupted mutable publication resumes with index last, purge before public checks', async (t) => {
+  const f = fixture(t); await f.seed(); let interrupted = true; const events = [];
+  const adapter = { read: f.adapter.read, put: async (...args) => { events.push(args[0]); if (interrupted && args[0] === 'pulse/versions.json') throw new Error('interruption'); return f.adapter.put(...args); } };
+  await assert.rejects(deliver({ ...f, adapter, phase: 'docs', retryOptions: instant }), /interruption/);
+  assert.equal(await f.adapter.read('pulse/latest/index.html'), null); interrupted = false;
+  await deliver({ ...f, adapter, phase: 'docs', retryOptions: instant, purge: async () => events.push('purge'), publicCheck: async () => events.push('public') });
+  assert.equal(events.filter((key) => key.startsWith('pulse/') && !key.includes('deployments/')).at(-1), 'pulse/latest/index.html');
+  assert.deepEqual(events.slice(-2), ['purge', 'public']); assert.equal(await f.adapter.read('pulse/index.html'), null);
+});
+test('purge or public failure cannot report delivery success; same artifact can retry', async (t) => {
+  const f = fixture(t); let checked = false;
+  await assert.rejects(deliver({ ...f, phase: 'landing', retryOptions: instant, purge: async () => { throw new Error('purge failed'); }, publicCheck: async () => { checked = true; } }), /purge failed/); assert.equal(checked, false);
+  await assert.rejects(deliver({ ...f, phase: 'landing', retryOptions: instant, purge: async () => {}, publicCheck: async () => { throw new Error('stale CDN'); } }), /stale CDN/);
+  assert.equal((await deliver({ ...f, phase: 'landing', retryOptions: instant, purge: async () => {}, publicCheck: async () => ({ ok: true }) })).publicReport.ok, true);
+});
+test('rollback reapplies retained mutable bytes without deleting new immutable or exact objects', async (t) => {
+  const f = fixture(t); await f.seed(); await deliver({ ...f, phase: 'landing', retryOptions: instant });
+  await f.adapter.put('pulse/index.html', Buffer.from('new landing'), object('index.html', Buffer.from('new landing')));
+  await f.adapter.put('pulse/_astro/new.123.css', Buffer.from('new'), object('_astro/new.123.css', Buffer.from('new')));
+  await deliver({ ...f, phase: 'landing', retryOptions: instant });
+  assert.equal((await f.adapter.read('pulse/index.html')).body.toString(), 'index.html'); assert.ok(await f.adapter.read('pulse/_astro/new.123.css')); assert.ok(await f.adapter.read('pulse/v1.2.3/index.html'));
+});
+test('production guard and named AWS credentials ignore ambient roles, profiles and endpoints', (t) => {
+  const f = fixture(t); assert.throws(() => productionGuard(f.config), /disabled/);
+  const env = { GITHUB_REPOSITORY: 'pulse-compute/website', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_WORKFLOW_REF: 'pulse-compute/website/.github/workflows/website-deploy.yml@refs/heads/main', PULSE_DEPLOYMENT_ENVIRONMENT: 'website-production',
+    FASTLY_OBJECT_STORAGE_BUCKET: 'pulse-docs', FASTLY_OBJECT_STORAGE_REGION: 'us-east-1', FASTLY_OBJECT_STORAGE_ENDPOINT: 'https://us-east-1.object.fastlystorage.app', FASTLY_OBJECT_STORAGE_ACCESS_KEY_ID: 'named', FASTLY_OBJECT_STORAGE_SECRET_ACCESS_KEY: 'named-secret', AWS_SESSION_TOKEN: 'wrong', AWS_PROFILE: 'wrong', AWS_ENDPOINT_URL: 'https://wrong.invalid', AWS_ROLE_ARN: 'wrong' };
+  const config = { ...f.config, productionEnabled: true, activeWriter: f.config.repository }; productionGuard(config, env);
+  assert.throws(() => productionGuard(config, { ...env, GITHUB_REF: 'refs/pull/1/merge' }), /context/);
+  const options = awsOptions(env); assert.equal(options.env.AWS_ACCESS_KEY_ID, 'named'); assert.equal(options.env.AWS_SESSION_TOKEN, undefined); assert.equal(options.env.AWS_PROFILE, undefined); assert.equal(options.env.AWS_ENDPOINT_URL, undefined); assert.equal(options.env.AWS_ROLE_ARN, undefined);
+  assert.throws(() => awsOptions({ ...env, FASTLY_OBJECT_STORAGE_ENDPOINT: 'https://evil.invalid' }), /endpoint/);
+  const commands = []; const adapter = awsAdapter(config, env, (_, args) => { commands.push(args); return 'aws-cli/2.0'; });
+  return assert.rejects(adapter.read('other/index.html'), /scoped/).then(() => assert.deepEqual(commands, [['--version']]));
+});
+const run = { id: 42, run_attempt: 1, head_sha: sha, head_branch: 'main', event: 'push', path: '.github/workflows/checks.yml', status: 'completed', conclusion: 'success', repository: { full_name: 'pulse-compute/website' }, head_repository: { full_name: 'pulse-compute/website' } };
+const artifactMeta = { id: 99, name: `website-${sha}-42-1`, expired: false, expires_at: '2099-01-01T00:00:00Z', digest: 'sha256:' + digest, workflow_run: { id: 42, head_sha: sha, head_branch: 'main' } };
+test('artifact selection rejects PR, fork, wrong workflow, rerun, expired and ambiguous artifacts', async (t) => {
+  for (const changed of [{ event: 'pull_request' }, { head_branch: 'feature' }, { path: 'other.yml' }, { conclusion: 'failure' }, { head_repository: { full_name: 'fork/website' } }]) assert.throws(() => validateRun({ ...run, ...changed }, sha));
+  for (const changed of [{ expired: true }, { name: `website-${sha}-42-2` }, { digest: null }, { expires_at: '2000-01-01' }, { workflow_run: { id: 9 } }]) assert.throws(() => validateArtifact({ ...artifactMeta, ...changed }, run));
+  const api = async (path) => path.includes('/runs?') ? { workflow_runs: [run] } : { artifacts: [artifactMeta] };
+  const binding = await selectArtifact(sha, api), f = fixture(t); binding.candidateDigest = f.candidate.digest;
+  await verifyBinding(binding, f.candidate, null, async (path) => path.includes('/actions/runs/') ? run : artifactMeta);
+  await assert.rejects(verifyBinding(binding, f.candidate, null, async (path) => path.includes('/actions/runs/') ? { ...run, run_attempt: 2 } : artifactMeta), /attempt/);
+  await assert.rejects(selectArtifact(sha, async (path) => path.includes('/runs?') ? { workflow_runs: [run] } : { artifacts: [artifactMeta, artifactMeta] }), /Ambiguous/);
+});
+test('npm gate verifies exact registry identity, source dependencies and real tarball checksums; does not follow latest', async (t) => {
+  const f = fixture(t), body = Buffer.from('retained published tarball'), metadata = { name: '@pulse-compute/cli', version: '1.2.3', gitHead: sourceSha,
+    dist: { tarball: 'https://registry.npmjs.org/cli/-/cli-1.2.3.tgz', integrity: 'sha512-' + createHash('sha512').update(body).digest('base64'), shasum: createHash('sha1').update(body).digest('hex') } };
+  const urls = [], fetcher = async (url) => { urls.push(url); return String(url).endsWith('.tgz') ? new Response(body) : Response.json(metadata); };
+  assert.equal((await verifyNpm(f.candidate, fetcher)).packages.length, 1); assert.ok(urls.every((url) => !url.includes('latest')));
+  metadata.version = '1.2.4'; await assert.rejects(verifyNpm(f.candidate, fetcher), /identity/); metadata.version = '1.2.3';
+  metadata.dependencies = { '@pulse-compute/cli': '^1.2.3' }; await assert.rejects(verifyNpm(f.candidate, fetcher), /dependency/); delete metadata.dependencies;
+  metadata.dist.shasum = '0'.repeat(40); await assert.rejects(verifyNpm(f.candidate, fetcher), /checksum/);
+});
+test('public probes require real CDN, exact bytes/content type/cache, CLI HEAD and 404 behavior', async (t) => {
+  const f = fixture(t); await f.seed(); const exact = await exactProof(f.candidate, f.config, f.adapter); const requests = [];
+  let wrong = false;
+  const fetcher = async (url, options) => {
+    requests.push([url, options.method]); let path = new URL(url).pathname.slice(1); if (!path || path.endsWith('/')) path += 'index.html';
+    const unknown = path.includes('web05-unknown') || path.includes('v0.0.0'); if (unknown) path = '404.html';
+    const entry = f.candidate.manifest.objects.find((entry) => entry.path === path) || exact.objects.find((entry) => entry.path === path);
+    return new Response(options.method === 'HEAD' ? null : Buffer.from(wrong ? 'stale' : path), { status: unknown ? 404 : 200,
+      headers: { 'x-served-by': 'cache-test', 'content-type': entry.contentType, 'cache-control': entry.cacheControl, 'content-length': String(entry.bytes) } });
+  };
+  await verifyPublic(f.candidate, f.config, 'docs', fetcher, instant, exact); assert.ok(requests.some(([url, method]) => method === 'HEAD' && url.includes('/reference/cli/'))); assert.ok(requests.some(([url]) => url.includes('/v0.0.0')));
+  wrong = true; await assert.rejects(verifyPublic(f.candidate, f.config, 'landing', fetcher, instant), /bytes/);
+  await assert.rejects(verifyPublic(f.candidate, f.config, 'landing', async () => new Response('index.html', { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache.mutable } }), instant), /metadata/);
+});
+test('CDN purge requires explicit service/token and successful status', async (t) => {
+  const { config } = fixture(t);
+  assert.throws(() => cdn(config, {}), /authority/); let method;
+  const purge = cdn(config, { FASTLY_DOCUMENTATION_SERVICE_ID: 'service12345', FASTLY_DOCUMENTATION_PURGE_TOKEN: 'named' }, async (url, options) => { method = options.method; assert.ok(url.endsWith('/service/service12345/purge_all')); return Response.json({ status: 'error' }); });
+  await assert.rejects(purge(), /return ok/); assert.equal(method, 'POST');
+});
+
+test('active CSP must cover artifact policy before production uploads, including retained policy unions', async (t) => {
+  const f = fixture(t);
+  await responsePolicyGate(f.candidate, f.config, async () => new Response(null, { headers: { 'x-served-by': 'cache-test', 'content-security-policy': "default-src 'self'; script-src 'self'; frame-ancestors 'self'" } }));
+  await assert.rejects(responsePolicyGate(f.candidate, f.config, async () => new Response(null, { headers: { 'x-served-by': 'cache-test', 'content-security-policy': "default-src 'none'" } })), /CSP lacks/);
+  await assert.rejects(responsePolicyGate(f.candidate, f.config, async () => new Response(null)), /missing/);
+});
+
+test('inventory sorts full paths when a source asset and page share a stem', (t) => {
+  const f = fixture(t); f.put('site/latest/policy.json', 'asset'); f.put('site/latest/policy/index.html', 'page');
+  const inventory = files(f.artifact); assert.deepEqual(inventory, [...inventory].sort());
+  assert.ok(inventory.indexOf('site/latest/policy.json') < inventory.indexOf('site/latest/policy/index.html'));
+});

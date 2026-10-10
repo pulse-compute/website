@@ -21,7 +21,10 @@
     "test:landing": "node scripts/check-landing-browser.mjs",
     "verify:landing": "node scripts/verify-landing.mjs",
     "verify:docs": "node scripts/verify-docs.mjs",
-    "test:docs": "node scripts/check-docs-browser.mjs"
+    "test:docs": "node scripts/check-docs-browser.mjs",
+    "artifact:seal": "node scripts/artifact.mjs seal",
+    "artifact:verify": "node scripts/artifact.mjs verify",
+    "deliver": "node scripts/deliver.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.2",
