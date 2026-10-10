@@ -1,0 +1,54 @@
+{
+  "schemaVersion": "pulse.website-cutover.v1",
+  "status": "pending",
+  "snapshotSha256": null,
+  "sourceCommit": null,
+  "stagingOrigin": null,
+  "stagingPrefix": null,
+  "reviewedBy": null,
+  "reviewedAt": null,
+  "writer": {
+    "previous": "pulse-compute/pulse",
+    "next": "pulse-compute/website",
+    "oldDisabled": false,
+    "oldRunsDrained": false,
+    "evidence": {
+      "run": null,
+      "sha256": null
+    }
+  },
+  "rollback": {
+    "landing": null,
+    "docs": null
+  },
+  "evidence": {
+    "backup": {
+      "run": null,
+      "sha256": null
+    },
+    "restore": {
+      "run": null,
+      "sha256": null
+    },
+    "routes": {
+      "run": null,
+      "sha256": null
+    },
+    "browser": {
+      "run": null,
+      "sha256": null
+    },
+    "rollback": {
+      "run": null,
+      "sha256": null
+    },
+    "cdn": {
+      "run": null,
+      "sha256": null
+    },
+    "consumers": {
+      "run": null,
+      "sha256": null
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "pulse.website-recovery-plan.v1",
+  "releaseVersion": "1.0.0-beta.7",
+  "sourceCommit": "be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb",
+  "archives": [
+    {
+      "segment": "v1.0.0-beta.6",
+      "fileCount": 103,
+      "bytes": 4660748,
+      "treeSha256": "393727681e7139fe86ab89faa7e2382f876318ae66075f1b6f02b846d5228df6",
+      "sourceCommit": "4410513f82378f1dc4f4abb868b70fd0673115c4"
+    },
+    {
+      "segment": "v1.0.0-beta.4",
+      "fileCount": 102,
+      "bytes": 3982257,
+      "treeSha256": "d8aa23be1eb515dff55a57007f6135f2328e0c979ade8f346c2d887b41b3137d",
+      "sourceCommit": "93142c6e9c6945f4e71b0ee1562da201581f1844"
+    },
+    {
+      "segment": "v1.0.0-beta.3",
+      "fileCount": 102,
+      "bytes": 3960118,
+      "treeSha256": "d65a7c368a263b18a2eed444968336110bddf34d28236c36b41929f6b0a1e709",
+      "sourceCommit": "46d838e1fab9b24e91b1dabe6b16f162e9392db4"
+    },
+    {
+      "segment": "v1.0.0-beta.2",
+      "fileCount": 102,
+      "bytes": 3949850,
+      "treeSha256": "4937ac6c8be8b7534abf2e6a8c97aa32e9b386cdc5d22e73436c194acfe71bac",
+      "sourceCommit": "6bd40610fea7a633bb05e048714cbccc7a3ecb67"
+    },
+    {
+      "segment": "v1.0.0-beta.1",
+      "fileCount": 101,
+      "bytes": 3827263,
+      "treeSha256": "a550aa3385bd6a57e8d0a884b958ea76451b75c624bac2124931eb8c9bbe30b9",
+      "sourceCommit": "969b8f43e87e4c2bce3b575cb702bc6dfd5c816b"
+    }
+  ],
+  "unpublishedVersions": [
+    "1.0.0-beta.5"
+  ]
+}
