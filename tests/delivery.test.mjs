@@ -173,3 +173,11 @@ test('docs rechecks lightweight/annotated Pulse tags and rejects moved, deleted 
   await assert.rejects(deliver({ ...f, phase: 'docs', tag: async () => { throw new Error('tag moved'); }, adapter: { read: f.adapter.read, put: async () => writes++ }, retryOptions: instant }), /tag moved/);
   assert.equal(writes, 0);
 });
+
+test('response-policy gate rejects duplicate/combined policies and widened frame authority', async (t) => {
+  const f = fixture(t);
+  const serve = (policy) => async () => new Response(null, { headers: { 'x-served-by': 'cache-test', 'content-security-policy': policy } });
+  await assert.rejects(responsePolicyGate(f.candidate, f.config, serve("default-src 'none'; default-src 'self'; frame-ancestors 'self'")), /Duplicate/);
+  await assert.rejects(responsePolicyGate(f.candidate, f.config, serve("default-src 'self', default-src 'self'")), /combined/);
+  await assert.rejects(responsePolicyGate(f.candidate, f.config, serve("default-src 'self'; frame-ancestors 'self' https:")), /broadens/);
+});

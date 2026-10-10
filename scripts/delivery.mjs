@@ -163,7 +163,16 @@ export async function responsePolicyGate(candidate, config, fetcher = fetch) {
   const targets = [[config.origin + '/', policy.contentSecurityPolicy]];
   const demo = candidate.manifest.objects.find((entry) => entry.path.startsWith('demos/') && entry.path.endsWith('.html'));
   if (demo) targets.push([config.origin + '/' + demo.path, policy.demoContentSecurityPolicy]);
-  const directives = (value) => new Map(value.split(';').map((part) => part.trim().split(/\s+/)).filter(([name]) => name).map(([name, ...tokens]) => [name, new Set(tokens)]));
+  const directives = (value) => {
+    if (value.includes(',')) throw new Error('Multiple combined CSP policies require explicit review');
+    const result = new Map();
+    for (const part of value.split(';')) {
+      const [name, ...tokens] = part.trim().split(/\s+/); if (!name) continue;
+      if (result.has(name)) throw new Error(`Duplicate CSP directive: ${name}`);
+      result.set(name, new Set(tokens));
+    }
+    return result;
+  };
   for (const [url, required] of targets) {
     if (typeof required !== 'string' || !required) throw new Error('Artifact response policy is missing');
     const response = await fetcher(url, { method: 'HEAD', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(20000) });
@@ -172,8 +181,9 @@ export async function responsePolicyGate(candidate, config, fetcher = fetch) {
     // reviewed path policy now. Missing keys must not evade this pre-write gate.
     if (![200, 404].includes(response.status) || !active || !response.headers.get('x-served-by')) throw new Error('Public CDN response policy is missing');
     const approved = directives(active);
-    for (const [name, tokens] of directives(required)) for (const token of tokens) {
-      if (!approved.get(name)?.has(token)) throw new Error(`Active CSP lacks reviewed artifact directive/token: ${name}`);
+    for (const [name, tokens] of directives(required)) {
+      if ((tokens.has("'none'") || name === 'frame-ancestors') && approved.get(name)?.size !== tokens.size) throw new Error(`Active CSP broadens reviewed artifact directive: ${name}`);
+      for (const token of tokens) if (!approved.get(name)?.has(token)) throw new Error(`Active CSP lacks reviewed artifact directive/token: ${name}`);
     }
   }
   return true;
