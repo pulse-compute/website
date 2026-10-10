@@ -32,7 +32,8 @@ export function contentType(path) {
 export function policy(path) {
   safePath(path);
   if (path.startsWith('_astro/') || /^demos\/.+-[a-f0-9]{12}\.(html|png)$/.test(path)) return { phases: ['landing', 'docs'], cacheClass: 'immutable' };
-  if (['index.html', 'favicon.svg'].includes(path)) return { phases: ['landing'], cacheClass: 'mutable' };
+  if (path === 'favicon.svg') return { phases: ['landing', 'docs'], cacheClass: 'mutable' };
+  if (path === 'index.html') return { phases: ['landing'], cacheClass: 'mutable' };
   if (path === '404.html') return { phases: ['docs'], cacheClass: 'notFound' };
   if (path.startsWith('latest/') || path.startsWith('pagefind/') || ['versions.json', 'website-manifest.json'].includes(path)) return { phases: ['docs'], cacheClass: 'mutable' };
   throw new Error(`Unapproved deployment path: ${path}`);

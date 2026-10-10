@@ -189,7 +189,7 @@ export async function responsePolicyGate(candidate, config, fetcher = fetch) {
   return true;
 }
 export async function verifyPublic(candidate, config, phase, fetcher = fetch, retryOptions = { attempts: 8, delayMs: 10000 }, exact = null) {
-  const selected = selection(candidate, phase), paths = phase === 'landing' ? ['index.html'] : ['latest/index.html', 'latest/getting-started/index.html', 'versions.json', 'website-manifest.json'];
+  const selected = selection(candidate, phase), paths = phase === 'landing' ? ['index.html', 'favicon.svg'] : ['latest/index.html', 'latest/getting-started/index.html', 'versions.json', 'website-manifest.json', 'favicon.svg'];
   const asset = selected.find((entry) => entry.path.startsWith('_astro/') && entry.path.endsWith('.css'));
   if (asset) paths.push(asset.path);
   if (phase === 'landing') { const demo = selected.find((entry) => entry.path.startsWith('demos/') && entry.path.endsWith('.html')); if (demo) paths.push(demo.path); }

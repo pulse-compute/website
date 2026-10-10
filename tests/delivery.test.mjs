@@ -83,6 +83,7 @@ test('interrupted mutable publication resumes with index last, purge before publ
   await deliver({ ...f, adapter, phase: 'docs', retryOptions: instant, purge: async () => events.push('purge'), publicCheck: async () => events.push('public') });
   assert.equal(events.filter((key) => key.startsWith('pulse/') && !key.includes('deployments/')).at(-1), 'pulse/latest/index.html');
   assert.deepEqual(events.slice(-2), ['purge', 'public']); assert.equal(await f.adapter.read('pulse/index.html'), null);
+  assert.ok(await f.adapter.read('pulse/favicon.svg'), 'docs owns the favicon it references even before a landing update');
 });
 test('purge or public failure cannot report delivery success; same artifact can retry', async (t) => {
   const f = fixture(t); let checked = false;
