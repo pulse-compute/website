@@ -31,7 +31,7 @@ async function fixture(t) {
   const plan = { schemaVersion: 'pulse.website-recovery-plan.v1', releaseVersion: '1.0.0-beta.7', sourceCommit: sha, unpublishedVersions: ['1.0.0-beta.5'], archives: [{ segment: segments[1], sourceCommit: sha, fileCount: archive.length, bytes: archive.reduce((sum, [, item]) => sum + item.bytes, 0), treeSha256: hash(Buffer.from(archive.map(([path, item]) => `${path.slice(segments[1].length + 1)}\0${item.bytes}\0${item.sha256}\n`).join(''))) }] };
   adapter.list = async () => files(join(storage, 'objects/pulse'));
   const config = { ...JSON.parse(readFileSync(new URL('../staging.json', import.meta.url))), stagingEnabled: true };
-  return { root, adapter, plan, config, objects, put, output: join(root, 'capture'), retryOptions: instant };
+  return { root, adapter, plan, provenance: 'protected-storage-capture', config, objects, put, output: join(root, 'capture'), retryOptions: instant };
 }
 test('capture authenticates legacy beta7 receipt and full archive trees, preserving beta5 keys and metadata', async (t) => {
   const f = await fixture(t), recovery = await capture(f), receipts = exactReceipts(recovery);
@@ -194,4 +194,20 @@ test('AWS read/put preserves recorded response and user metadata with no ambient
   await adapter.put(config.objectPrefix + '/test.css', Buffer.from('original css'), { headers: expected });
   assert.deepEqual(uploaded, { Bucket: env.FASTLY_OBJECT_STORAGE_BUCKET, Key: config.objectPrefix + '/test.css', ...expected });
   const stored = await adapter.read(config.objectPrefix + '/test.css'); assert.deepEqual(stored.headers, expected); assert.equal(stored.body.toString(), 'original css');
+});
+
+test('filesystem simulations are labeled and rejected for production registration and initial rollback', async (t) => {
+  const f = await fixture(t), recovery = await capture({ ...f, provenance: undefined });
+  assert.equal(recovery.manifest.provenance, 'filesystem-simulation');
+  let writes = 0; const adapter = { read: f.adapter.read, put: async () => writes++ };
+  await assert.rejects(registerExact({ root: recovery.root, approvedDigest: recovery.digest, config: { recoveryApprovals: { [recovery.digest]: 'protected-storage-capture' } }, adapter, retryOptions: instant }), /approval/);
+  const production = { ...JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url))), cutover: { ...approvedCutover(), snapshotSha256: recovery.digest }, exactReleases: approvedExact(), retainedArtifacts: approvedRetained(), recoveryApprovals: { [recovery.digest]: 'protected-storage-capture' } };
+  await assert.rejects(restore({ root: recovery.root, approvedDigest: recovery.digest, config: production, adapter, mutableOnly: true, productionRollback: true, retryOptions: instant }), /simulated/); assert.equal(writes, 0);
+});
+
+test('filesystem metadata cannot replace the actual body used for capture and verification', async (t) => {
+  const f = await fixture(t), path = join(f.root, 'source/metadata/pulse/index.html.json');
+  const metadata = JSON.parse(readFileSync(path)); metadata.body = 'counterfeit'; writeFileSync(path, json(metadata));
+  assert.equal((await f.adapter.read('pulse/index.html')).body.toString(), 'index.html');
+  const recovery = await capture(f); assert.equal(readFileSync(join(recovery.root, 'objects/index.html'), 'utf8'), 'index.html');
 });

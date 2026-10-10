@@ -26,7 +26,7 @@ const putFile = (root, path, body) => { mkdirSync(dirname(join(root, safePath(pa
 function fresh(root) { if (existsSync(root)) throw new Error('Recovery output already exists'); mkdirSync(root, { recursive: true }); }
 function required(entries, path) { const found = entries.find((item) => item.path === path); if (!found) throw new Error(`Missing recovery object: ${path}`); return found; }
 export function validateSnapshot(root, manifest, plan) {
-  if (manifest.kind !== 'published-prefix' || manifest.sourcePrefix !== 'pulse' || manifest.provenance !== 'protected-storage-capture'
+  if (manifest.kind !== 'published-prefix' || manifest.sourcePrefix !== 'pulse' || !['protected-storage-capture', 'filesystem-simulation'].includes(manifest.provenance)
       || !plan || plan.schemaVersion !== 'pulse.website-recovery-plan.v1' || manifest.planSha256 !== hash(json(plan))) throw new Error('Invalid snapshot provenance/plan');
   const get = (path) => readFileSync(join(root, 'objects', required(manifest.objects, path).path));
   for (const path of ['index.html', '404.html', 'latest/index.html', 'latest/getting-started/index.html', 'versions.json', 'site-manifest.json', 'public-site-manifest.json']) required(manifest.objects, path);
@@ -54,7 +54,7 @@ export function validateSnapshot(root, manifest, plan) {
   }
   return segments;
 }
-export async function capture({ adapter, output, plan, retryOptions }) {
+export async function capture({ adapter, output, plan, provenance = 'filesystem-simulation', retryOptions }) {
   fresh(output); const paths = await retry(() => adapter.list(), retryOptions);
   if (!paths.length || !equal(paths, [...new Set(paths)].sort())) throw new Error('Invalid complete scoped inventory');
   const objects = [];
@@ -63,7 +63,7 @@ export async function capture({ adapter, output, plan, retryOptions }) {
     if (!stored) throw new Error(`Capture disappeared: ${path}`);
     objects.push(entry(path, stored)); putFile(output, `objects/${path}`, stored.body);
   }
-  const manifest = { schemaVersion: 'pulse.website-recovery.v1', kind: 'published-prefix', provenance: 'protected-storage-capture', sourcePrefix: 'pulse', planSha256: hash(json(plan)), objects };
+  const manifest = { schemaVersion: 'pulse.website-recovery.v1', kind: 'published-prefix', provenance, sourcePrefix: 'pulse', planSha256: hash(json(plan)), objects };
   putFile(output, 'plan.json', json(plan)); validateSnapshot(output, manifest, plan);
   // A quiet old writer is required. A second complete pass rejects churn.
   if (!equal(paths, await retry(() => adapter.list(), retryOptions))) throw new Error('Storage inventory changed during capture');
@@ -125,7 +125,7 @@ export async function backup({ root, approvedDigest, adapter, retryOptions }) {
     if (!stored) await adapter.put(key, item.body, item);
     if (!identical(await adapter.read(key), item)) throw new Error(`Backup read-back mismatch: ${item.path}`);
   }, retryOptions);
-  return { schemaVersion: 'pulse.website-backup-result.v1', recoverySha256: recovery.digest, files: entries.length };
+  return { schemaVersion: 'pulse.website-backup-result.v1', recoverySha256: recovery.digest, provenance: recovery.manifest.provenance, files: entries.length };
 }
 export async function fetchRecovery({ output, approvedDigest, adapter, retryOptions }) {
   if (!digest(approvedDigest)) throw new Error('Externally reviewed recovery SHA-256 required'); fresh(output);
@@ -170,6 +170,7 @@ export async function restore({ root, approvedDigest, config, adapter, mutableOn
     if (config.environment !== 'website-production' || !mutableOnly || cutoverGate(config).snapshotSha256 !== approvedDigest) throw new Error('Reviewed initial production rollback snapshot required');
   } else if (config.environment !== 'website-staging') throw new Error('Recovery restoration requires isolated staging authority');
   const recovery = verifyRecovery(root, approvedDigest);
+  if (productionRollback && recovery.manifest.provenance !== 'protected-storage-capture') throw new Error('Production rollback rejects simulated recovery');
   if (recovery.manifest.kind !== 'published-prefix') throw new Error('Published snapshot required for restore');
   const mutable = (path) => ['.nojekyll', '404.html', 'index.html', 'public-site-manifest.json', 'site-manifest.json', 'versions.json'].includes(path) || path.startsWith('latest/');
   const entries = recovery.manifest.objects.filter((item) => !mutableOnly || mutable(item.path));
@@ -215,7 +216,7 @@ export async function verifySnapshotPublic(recovery, config, fetcher = fetch, re
 }
 export async function registerExact({ root, approvedDigest, config, adapter, retryOptions }) {
   const recovery = verifyRecovery(root, approvedDigest);
-  if (config.recoveryApprovals?.[approvedDigest] !== 'protected-storage-capture') throw new Error('Snapshot has no committed human-reviewed production preservation approval');
+  if (recovery.manifest.provenance !== 'protected-storage-capture' || config.recoveryApprovals?.[approvedDigest] !== 'protected-storage-capture') throw new Error('Snapshot has no committed human-reviewed production preservation approval');
   const receipts = exactReceipts(recovery);
   // Check every retained exact object and the original receipt before writes.
   const original = recovery.manifest.objects.filter((item) => receipts.some((receipt) => item.path.startsWith(receipt.path.slice('deployments/exact/'.length, -5) + '/')) || /^deployments\/v[^/]+\.json$/.test(item.path));

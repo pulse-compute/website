@@ -42,7 +42,7 @@ export function filesystemAdapter(root) {
     async read(key) {
       if (!existsSync(path(key))) return null;
       if (!existsSync(meta(key))) throw new Error(`Storage metadata missing: ${key}`);
-      return { body: readFileSync(path(key)), ...readJson(meta(key)) };
+      return { ...readJson(meta(key)), body: readFileSync(path(key)) };
     },
     async put(key, body, entry) {
       mkdirSync(dirname(path(key)), { recursive: true }); mkdirSync(dirname(meta(key)), { recursive: true });

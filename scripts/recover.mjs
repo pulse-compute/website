@@ -19,7 +19,7 @@ if (action === 'capture') {
   if (!output) throw new Error('Fresh capture output required');
   const plan = readJson('recovery-plan.json'), adapter = aws ? captureAwsAdapter() : { ...store(), list: async () => files(join(resolve(options['--storage']), 'objects/pulse')) };
   if (aws) for (const source of [{ tag: `v${plan.releaseVersion}`, commit: plan.sourceCommit }, ...plan.archives.map((item) => ({ tag: item.segment, commit: item.sourceCommit }))]) await verifyReleaseTag({ manifest: { source } });
-  const recovery = await capture({ adapter, output, plan });
+  const recovery = await capture({ adapter, output, plan, provenance: aws ? 'protected-storage-capture' : 'filesystem-simulation' });
   report = await backup({ root: output, approvedDigest: recovery.digest, adapter: backupStore() });
 } else if (action === 'retain') {
   if (!aws || !output || !options['--binding'] || !options['--artifact']) throw new Error('Retain requires protected AWS backup and checked artifact/binding');
@@ -40,6 +40,8 @@ if (action === 'capture') {
   if (action === 'restore') {
     if (!['true', undefined].includes(options['--mutable-only'])) throw new Error('mutable-only accepts true');
     // Purge authority is checked before any staging write.
+    const snapshot = verifyRecovery(root, approvedDigest);
+    if (aws && snapshot.manifest.provenance !== 'protected-storage-capture') throw new Error('Provider restore rejects simulated recovery');
     const purge = aws ? cdn(config) : null;
     report = await restore({ root, approvedDigest, config, adapter: aws ? awsAdapter(config) : store(), mutableOnly: options['--mutable-only'] === 'true' });
     if (purge) { await purge(); report.publicReport = await verifySnapshotPublic(verifyRecovery(root, approvedDigest), config); }
