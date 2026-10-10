@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "pulse.website-deployment.v1",
+  "repository": "pulse-compute/website",
+  "origin": "https://web06-staging.invalid",
+  "basePath": "/",
+  "objectPrefix": "pulse-web06-staging-01",
+  "environment": "website-staging",
+  "checksWorkflow": ".github/workflows/checks.yml",
+  "productionEnabled": false,
+  "activeWriter": "pulse-compute/website",
+  "exactReleases": {},
+  "cutover": null,
+  "retainedArtifacts": {},
+  "stagingEnabled": false
+}

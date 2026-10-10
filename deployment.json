@@ -8,5 +8,8 @@
   "checksWorkflow": ".github/workflows/checks.yml",
   "productionEnabled": false,
   "activeWriter": "pulse-compute/pulse",
-  "exactReleases": {}
+  "exactReleases": {},
+  "cutover": null,
+  "retainedArtifacts": {},
+  "recoveryApprovals": {}
 }

@@ -89,6 +89,22 @@ Run `npm run artifact:seal` from a clean committed checkout after the full check
 then `npm run artifact:verify`. The canonical procedure covers filesystem
 simulation and the distinction between preview and production candidates.
 
-`deployment.json` keeps the production writer disabled and exact preservation
-approvals empty. Archive recovery, staging, policy/consumer review and the
-coordinated writer switch remain WEB-06; production configuration is unchanged.
+## Preservation and staging
+
+WEB-06 adds scoped published-storage capture, independent durable backups,
+externally authenticated restore, isolated staging/rollback rehearsal, additive
+exact preservation receipts and a fail-closed reviewed writer handoff. Retained
+website candidates can be recovered after GitHub artifact expiry; initial
+migration rollback replays original mutable bytes while preserving exact trees.
+
+The [WEB-06 operating procedure](https://github.com/pulse-compute/pulse/blob/98dfe6234d426620669e0259c94bda49efb3b400/docs/internal/web06/README.md)
+owns provider setup, public staging/browser checks, CSP/cache/routing review,
+consumer compatibility, evidence records and single-writer activation
+([companion PR #261](https://github.com/pulse-compute/pulse/pull/261)).
+`cutover-template.json` is an unapproved record shape. The executable tools and
+review-only Fastly templates live here; operational documentation stays in Pulse.
+
+`deployment.json` keeps production disabled and approvals empty. `staging.json`
+is also disabled with a placeholder origin. Actual provider capture, public
+restore/staging, credential/service configuration and writer activation require
+the infrastructure owner's separately reviewed rollout evidence.

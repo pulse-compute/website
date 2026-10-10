@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { approvedCutover, approvedExact, approvedRetained } from './support/cutover.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -102,7 +103,7 @@ test('production guard and named AWS credentials ignore ambient roles, profiles 
   const f = fixture(t); assert.throws(() => productionGuard(f.config), /disabled/);
   const env = { GITHUB_REPOSITORY: 'pulse-compute/website', GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_WORKFLOW_REF: 'pulse-compute/website/.github/workflows/website-deploy.yml@refs/heads/main', PULSE_DEPLOYMENT_ENVIRONMENT: 'website-production',
     FASTLY_OBJECT_STORAGE_BUCKET: 'pulse-docs', FASTLY_OBJECT_STORAGE_REGION: 'us-east-1', FASTLY_OBJECT_STORAGE_ENDPOINT: 'https://us-east-1.object.fastlystorage.app', FASTLY_OBJECT_STORAGE_ACCESS_KEY_ID: 'named', FASTLY_OBJECT_STORAGE_SECRET_ACCESS_KEY: 'named-secret', AWS_SESSION_TOKEN: 'wrong', AWS_PROFILE: 'wrong', AWS_ENDPOINT_URL: 'https://wrong.invalid', AWS_ROLE_ARN: 'wrong' };
-  const config = { ...f.config, productionEnabled: true, activeWriter: f.config.repository }; productionGuard(config, env);
+  const config = { ...f.config, productionEnabled: true, activeWriter: f.config.repository, cutover: approvedCutover(), exactReleases: approvedExact(), retainedArtifacts: approvedRetained(), recoveryApprovals: { ['c'.repeat(64)]: 'protected-storage-capture' } }; productionGuard(config, env);
   assert.throws(() => productionGuard(config, { ...env, GITHUB_REF: 'refs/pull/1/merge' }), /context/);
   const options = awsOptions(env); assert.equal(options.env.AWS_ACCESS_KEY_ID, 'named'); assert.equal(options.env.AWS_SESSION_TOKEN, undefined); assert.equal(options.env.AWS_PROFILE, undefined); assert.equal(options.env.AWS_ENDPOINT_URL, undefined); assert.equal(options.env.AWS_ROLE_ARN, undefined);
   assert.throws(() => awsOptions({ ...env, FASTLY_OBJECT_STORAGE_ENDPOINT: 'https://evil.invalid' }), /endpoint/);

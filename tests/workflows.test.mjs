@@ -18,3 +18,17 @@ test('manual delivery selects retained bytes before protected approval; protecte
   for (const text of [read('.github/workflows/checks.yml'), deploy]) for (const match of text.matchAll(/uses: ([^\s]+)/g)) assert.match(match[1], /^[a-z-]+\/[a-z-]+@[a-f0-9]{40}$/);
   const config = JSON.parse(read('deployment.json')); assert.equal(config.productionEnabled, false); assert.equal(config.activeWriter, 'pulse-compute/pulse'); assert.deepEqual(config.exactReleases, {});
 });
+test('recovery and staging use protected current-main tooling; public browser has no provider secrets', () => {
+  const recovery = read('.github/workflows/website-recovery.yml'), staging = read('.github/workflows/website-stage.yml');
+  for (const [text, name] of [[recovery, 'website-recovery'], [staging, 'website-staging']]) {
+    assert.match(text, /workflow_dispatch:/); assert.ok(!/pull_request_target|workflow_run:|id-token:/.test(text));
+    assert.ok(text.includes('environment: ' + name)); assert.match(text, /cancel-in-progress: false/);
+    for (const match of text.matchAll(/uses: ([^\s]+)/g)) assert.match(match[1], /^[a-z-]+\/[a-z-]+@[a-f0-9]{40}$/);
+    assert.ok(!text.split('\n  select:\n')[1].split('\n  recover:\n')[0].split('\n  deploy:\n')[0].includes('secrets.'));
+  }
+  const protectedStage = staging.split('\n  deploy:\n')[1].split('\n  browser:\n')[0], browser = staging.split('\n  browser:\n')[1];
+  assert.ok(!/npm ci|npm run build|source:fetch/.test(protectedStage)); assert.ok(!/secrets\.|FASTLY_|environment:/.test(browser));
+  assert.match(protectedStage, /--mutable-only true/); assert.match(browser, /check-staging-browser/);
+  const config = JSON.parse(read('staging.json')); assert.equal(config.stagingEnabled, false); assert.equal(config.productionEnabled, false);
+  const production = JSON.parse(read('deployment.json')); assert.equal(production.cutover, null); assert.deepEqual(production.recoveryApprovals, {}); assert.deepEqual(production.retainedArtifacts, {});
+});

@@ -3,20 +3,37 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, rmSync
 import { join, dirname } from 'node:path';
 import { tmpdir, devNull } from 'node:os';
 import { createHash } from 'node:crypto';
+import { cutoverGate } from './cutover.mjs';
 import { hash, json, safePath, cache, verifyArtifact, readJson } from './artifact.mjs';
 export function validateConfig(config) {
   if (config.schemaVersion !== 'pulse.website-deployment.v1' || config.repository !== 'pulse-compute/website'
-      || config.origin !== 'https://pulsecompute.io' || config.basePath !== '/' || config.objectPrefix !== 'pulse'
-      || config.environment !== 'website-production' || config.checksWorkflow !== '.github/workflows/checks.yml'
+      || config.basePath !== '/' || config.checksWorkflow !== '.github/workflows/checks.yml'
       || typeof config.productionEnabled !== 'boolean' || !config.exactReleases || Array.isArray(config.exactReleases)) throw new Error('Invalid deployment authority');
+  if (config.environment === 'website-production') {
+    if (config.origin !== 'https://pulsecompute.io' || config.objectPrefix !== 'pulse') throw new Error('Invalid production authority');
+  } else if (config.environment === 'website-staging') {
+    const origin = new URL(config.origin);
+    if (origin.protocol !== 'https:' || origin.origin !== config.origin || origin.hostname === 'pulsecompute.io' || origin.username || origin.password
+        || !/^pulse-web06-staging-[a-z0-9-]+$/.test(config.objectPrefix) || config.productionEnabled !== false) throw new Error('Invalid isolated staging authority');
+  } else throw new Error('Invalid deployment environment');
   return config;
+}
+export function stagingGuard(config, env = process.env) {
+  validateConfig(config);
+  if (config.environment !== 'website-staging' || config.stagingEnabled !== true || config.activeWriter !== config.repository) throw new Error('Staging writer disabled');
+  protectedContext(config, env, 'website-stage.yml');
+}
+function protectedContext(config, env, workflow) {
+  if (env.GITHUB_REPOSITORY !== config.repository || env.GITHUB_REF !== 'refs/heads/main'
+      || env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_WORKFLOW_REF !== `${config.repository}/.github/workflows/${workflow}@refs/heads/main`
+      || env.PULSE_DEPLOYMENT_ENVIRONMENT !== config.environment) throw new Error('Protected deployment context required');
 }
 export function productionGuard(config, env = process.env) {
   validateConfig(config);
   if (!config.productionEnabled || config.activeWriter !== config.repository) throw new Error('Website production writer disabled: complete WEB-06 handoff first');
-  if (env.GITHUB_REPOSITORY !== config.repository || env.GITHUB_REF !== 'refs/heads/main'
-      || env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_WORKFLOW_REF !== `${config.repository}/.github/workflows/website-deploy.yml@refs/heads/main`
-      || env.PULSE_DEPLOYMENT_ENVIRONMENT !== config.environment) throw new Error('Protected deployment context required');
+  if (config.environment !== 'website-production') throw new Error('Production environment required');
+  cutoverGate(config);
+  protectedContext(config, env, 'website-deploy.yml');
 }
 export function filesystemAdapter(root) {
   const path = (key) => join(root, 'objects', safePath(key));
@@ -29,7 +46,7 @@ export function filesystemAdapter(root) {
     },
     async put(key, body, entry) {
       mkdirSync(dirname(path(key)), { recursive: true }); mkdirSync(dirname(meta(key)), { recursive: true });
-      writeFileSync(path(key), body); writeFileSync(meta(key), json({ contentType: entry.contentType, cacheControl: entry.cacheControl, sha256: entry.sha256 }));
+      writeFileSync(path(key), body); writeFileSync(meta(key), json({ contentType: entry.contentType, cacheControl: entry.cacheControl, sha256: entry.sha256, headers: entry.headers || { ContentType: entry.contentType, CacheControl: entry.cacheControl, Metadata: entry.sha256 ? { 'pulse-sha256': entry.sha256 } : {} } }));
     },
   };
 }
@@ -44,11 +61,49 @@ export function awsOptions(env) {
   return { args: ['--bucket', bucket, '--region', region, '--endpoint-url', endpoint], env: clean };
 }
 export function awsAdapter(config, env = process.env, run = execFileSync) {
-  productionGuard(config, env); const options = awsOptions(env);
+  if (config.environment === 'website-staging') stagingGuard(config, env); else productionGuard(config, env);
+  return storageAdapter(config.objectPrefix, env, run);
+}
+export function captureAwsAdapter(env = process.env, run = execFileSync) {
+  protectedContext({ repository: 'pulse-compute/website', environment: 'website-recovery' }, env, 'website-recovery.yml');
+  return storageAdapter('pulse', env, run, true, true);
+}
+export function preservationAwsAdapter(env = process.env, run = execFileSync) {
+  // A narrow exception permits additive reviewed receipts, never version data.
+  const reader = captureAwsAdapter(env, run), writer = storageAdapter('pulse', env, run);
+  return { read: reader.read, async put(key, body, entry) {
+    if (!/^pulse\/deployments\/exact\/v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?\.json$/.test(key)) throw new Error('Only exact preservation receipts may be registered');
+    return writer.put(key, body, entry);
+  } };
+}
+export function backupAwsAdapter(env = process.env, run = execFileSync, config = null) {
+  if (env.PULSE_DEPLOYMENT_ENVIRONMENT === 'website-production') productionGuard(config, env);
+  const workflow = env.PULSE_DEPLOYMENT_ENVIRONMENT === 'website-staging' ? 'website-stage.yml' : env.PULSE_DEPLOYMENT_ENVIRONMENT === 'website-production' ? 'website-deploy.yml' : 'website-recovery.yml';
+  protectedContext({ repository: 'pulse-compute/website', environment: env.PULSE_DEPLOYMENT_ENVIRONMENT }, env, workflow);
+  if (!['website-staging', 'website-recovery', 'website-production'].includes(env.PULSE_DEPLOYMENT_ENVIRONMENT) || !env.FASTLY_BACKUP_BUCKET
+      || env.FASTLY_BACKUP_BUCKET === env.FASTLY_OBJECT_STORAGE_BUCKET) throw new Error('Independent backup bucket required');
+  const mapped = { ...env };
+  for (const field of ['BUCKET', 'REGION', 'ENDPOINT', 'ACCESS_KEY_ID', 'SECRET_ACCESS_KEY']) mapped[`FASTLY_OBJECT_STORAGE_${field}`] = env[`FASTLY_BACKUP_${field}`];
+  return storageAdapter('pulse-web06-backup', mapped, run, env.PULSE_DEPLOYMENT_ENVIRONMENT !== 'website-recovery');
+}
+function storageAdapter(prefix, env, run, readOnly = false, allowList = false) {
+  const options = awsOptions(env);
   const command = (args) => run('aws', args, { env: options.env, encoding: 'utf8', timeout: 300000, maxBuffer: 4 * 1024 * 1024 });
   if (!/aws-cli\/2\./.test(command(['--version']))) throw new Error('AWS CLI v2 required');
-  const scoped = (key) => { safePath(key); if (!key.startsWith(`${config.objectPrefix}/`)) throw new Error('Object outside scoped prefix'); return key; };
+  const scoped = (key) => { safePath(key); if (!key.startsWith(`${prefix}/`)) throw new Error('Object outside scoped prefix'); return key; };
   return {
+    ...(allowList ? { async list() {
+      const keys = []; let token; const seen = new Set();
+      do {
+        const page = JSON.parse(command(['s3api', 'list-objects-v2', ...options.args, '--prefix', prefix + '/', '--no-paginate', '--output', 'json', ...(token ? ['--continuation-token', token] : [])]));
+        for (const item of page.Contents || []) { scoped(item.Key); keys.push(item.Key.slice(prefix.length + 1)); }
+        token = page.IsTruncated ? page.NextContinuationToken : null;
+        if (page.IsTruncated && (!token || seen.has(token))) throw new Error('Invalid storage pagination');
+        seen.add(token);
+      } while (token);
+      if (new Set(keys).size !== keys.length) throw new Error('Duplicate storage keys');
+      return keys.sort();
+    } } : {}),
     async read(key) {
       scoped(key); let head;
       try { head = JSON.parse(command(['s3api', 'head-object', ...options.args, '--key', key, '--output', 'json'])); }
@@ -56,21 +111,29 @@ export function awsAdapter(config, env = process.env, run = execFileSync) {
       const temporary = mkdtempSync(join(tmpdir(), 'pulse-object-'));
       try {
         command(['s3api', 'get-object', ...options.args, '--key', key, join(temporary, 'body')]);
-        return { body: readFileSync(join(temporary, 'body')), contentType: head.ContentType, cacheControl: head.CacheControl, sha256: head.Metadata?.['pulse-sha256'] };
+        const headers = Object.fromEntries(['ContentType', 'CacheControl', 'ContentEncoding', 'ContentLanguage', 'ContentDisposition', 'Expires', 'WebsiteRedirectLocation', 'Metadata']
+          .filter((name) => head[name] !== undefined).map((name) => [name, head[name]]));
+        headers.Metadata ||= {};
+        return { body: readFileSync(join(temporary, 'body')), contentType: head.ContentType, cacheControl: head.CacheControl, sha256: head.Metadata?.['pulse-sha256'], headers };
       } finally { rmSync(temporary, { recursive: true, force: true }); }
     },
     async put(key, body, entry) {
+      if (readOnly) throw new Error('Read-only storage authority');
       scoped(key); const temporary = mkdtempSync(join(tmpdir(), 'pulse-upload-'));
       try {
         writeFileSync(join(temporary, 'body'), body);
-        command(['s3api', 'put-object', ...options.args, '--key', key, '--body', join(temporary, 'body'), '--content-type', entry.contentType,
-          '--cache-control', entry.cacheControl, '--metadata', `pulse-sha256=${entry.sha256}`]);
+        const headers = entry.headers || { ContentType: entry.contentType, CacheControl: entry.cacheControl, Metadata: { 'pulse-sha256': entry.sha256 } };
+        writeFileSync(join(temporary, 'input.json'), json({ Bucket: env.FASTLY_OBJECT_STORAGE_BUCKET, Key: key, ...headers }));
+        command(['s3api', 'put-object', '--region', env.FASTLY_OBJECT_STORAGE_REGION, '--endpoint-url', env.FASTLY_OBJECT_STORAGE_ENDPOINT,
+          '--cli-input-json', 'file://' + join(temporary, 'input.json'), '--body', join(temporary, 'body')]);
       } finally { rmSync(temporary, { recursive: true, force: true }); }
     },
   };
 }
 export const matches = (stored, entry) => !!stored && stored.body.length === entry.bytes && hash(stored.body) === entry.sha256
-  && stored.contentType === entry.contentType && stored.cacheControl === entry.cacheControl;
+  && stored.contentType === entry.contentType && stored.cacheControl === entry.cacheControl
+  && (!entry.headers || canonicalHeaders(stored.headers) === canonicalHeaders(entry.headers));
+const canonicalHeaders = (headers) => JSON.stringify(headers ? Object.fromEntries(Object.entries(headers).sort().map(([key, value]) => [key, key === 'Metadata' ? Object.fromEntries(Object.entries(value).sort()) : value])) : null);
 export async function retry(operation, { attempts = 4, delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), delayMs = 1000 } = {}) {
   let error;
   for (let i = 0; i < attempts; i++) { try { return await operation(); } catch (cause) { error = cause; if (i + 1 < attempts) await delay(delayMs); } }
