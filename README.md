@@ -73,5 +73,22 @@ Run `npm run verify:docs` with its canonical baseline inputs and
 `npm run build` clears disposable output before rendering; it never copies
 historical version trees into the new artifact.
 
-This remains a preview artifact. Protected delivery and archive cutover follow
-WEB-05–06.
+## Checks and retained delivery artifacts
+
+WEB-05 adds credential-free frontend checks, complete artifact sealing and a
+manual protected delivery workflow with independent landing/docs phases. PR
+artifacts remain previews; main-push candidates bind the website commit, selected
+released Pulse source, build attempt, file hashes and storage metadata. Delivery
+uses retained bytes, scoped head/get/put, immutable collision checks, npm/exact
+docs gates, CDN purge and public verification. No historical tree is rebuilt.
+
+The [WEB-05 operating procedure](https://github.com/pulse-compute/pulse/blob/ec17993433762b70ce1eee847533cc13d1539064/docs/internal/web05/README.md)
+owns environment handoff, CSP review, retry, rollback and WEB-06 preservation
+requirements ([companion PR #259](https://github.com/pulse-compute/pulse/pull/259)).
+Run `npm run artifact:seal` from a clean committed checkout after the full checks,
+then `npm run artifact:verify`. The canonical procedure covers filesystem
+simulation and the distinction between preview and production candidates.
+
+`deployment.json` keeps the production writer disabled and exact preservation
+approvals empty. Archive recovery, staging, policy/consumer review and the
+coordinated writer switch remain WEB-06; production configuration is unchanged.

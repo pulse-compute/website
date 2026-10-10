@@ -8,6 +8,8 @@ import { docsNavigation } from './scripts/docs-navigation.mjs';
 import { validateVersionLinks } from './scripts/version-links.mjs';
 
 const imported = JSON.parse(readFileSync(new URL('./.pulse-content/import-manifest.json', import.meta.url), 'utf8'));
+const production = process.env.PULSE_SITE_PRODUCTION === '1';
+if (production && imported.mode !== 'published') throw new Error('Production rendering requires published source');
 const prefix = `/${imported.prefix}/`;
 validateVersionLinks(JSON.parse(readFileSync(new URL('./src/data/version-links.json', import.meta.url), 'utf8')),
   JSON.parse(readFileSync(new URL('./source-lock.json', import.meta.url), 'utf8')), imported.versionCatalog);
@@ -32,7 +34,7 @@ export default defineConfig({
     pagefind: true,
     // Preserve literal diff prefixes in source code and copy text.
     expressiveCode: { textMarkers: false },
-    head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' } }],
+    head: production ? [] : [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' } }],
     editLink: { baseUrl: 'https://github.com/pulse-compute/pulse/' },
     customCss: ['./src/styles/docs.css'],
     social: [{ icon: 'github', label: 'Pulse on GitHub', href: 'https://github.com/pulse-compute/pulse' }],

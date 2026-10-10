@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "pulse.website-deployment.v1",
+  "repository": "pulse-compute/website",
+  "origin": "https://pulsecompute.io",
+  "basePath": "/",
+  "objectPrefix": "pulse",
+  "environment": "website-production",
+  "checksWorkflow": ".github/workflows/checks.yml",
+  "productionEnabled": false,
+  "activeWriter": "pulse-compute/pulse",
+  "exactReleases": {}
+}

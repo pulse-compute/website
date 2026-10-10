@@ -10,13 +10,16 @@ export async function createBrowserContext(options) {
     args: process.env.PULSE_BROWSER_SINGLE_PROCESS === '1' ? ['--single-process', '--no-zygote'] : [],
   });
   const context = await browser.newContext(options);
+  const policy = process.env.PULSE_RESPONSE_POLICY ? JSON.parse(await readFile(resolve(process.env.PULSE_RESPONSE_POLICY), 'utf8')) : null;
+
   // Credential-free artifact serving. No web server or external access needed.
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== 'https://proof.invalid') return route.abort();
+    const headers = policy ? { 'Content-Security-Policy': url.pathname.startsWith('/demos/') ? policy.demoContentSecurityPolicy : policy.contentSecurityPolicy } : {};
     const file = resolve(output, '.' + url.pathname, url.pathname.endsWith('/') ? 'index.html' : '');
     if (!file.startsWith(output)) return route.abort();
-    try { await route.fulfill({ body: await readFile(file), contentType: mime[extname(file)] || 'application/octet-stream' }); }
+    try { await route.fulfill({ body: await readFile(file), headers, contentType: mime[extname(file)] || 'application/octet-stream' }); }
     catch { await route.fulfill({ status: 404, body: await readFile(resolve(output, '404.html')), contentType: 'text/html' }); }
   });
   return { browser, context };

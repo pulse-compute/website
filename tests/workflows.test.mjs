@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+test('checks cannot receive deployment authority and seal only after artifact/frontend checks', () => {
+  const checks = read('.github/workflows/checks.yml');
+  assert.ok(!/pull_request_target|secrets\.|environment:|id-token:|scripts\/deliver/.test(checks));
+  for (const command of ['npm test', 'npm run check', 'npm run build', 'npm run verify:import', 'npm run verify:docs', 'npm run test:docs']) assert.ok(checks.indexOf(command) < checks.indexOf('npm run artifact:seal'));
+  assert.ok(checks.indexOf('Browser checks under artifact CSP') < checks.indexOf('actions/upload-artifact'));
+  assert.match(checks, /persist-credentials: false/); assert.match(checks, /retention-days: 90/);
+});
+test('manual delivery selects retained bytes before protected approval; protected job never installs/builds selected code', () => {
+  const deploy = read('.github/workflows/website-deploy.yml'), [select, protectedJob] = deploy.split('\n  deploy:\n');
+  assert.match(select, /scripts\/github-artifact.mjs bind/); assert.ok(!select.includes('secrets.'));
+  assert.match(protectedJob, /environment: website-production/); assert.match(protectedJob, /ref: \$\{\{ github.sha \}\}/);
+  assert.ok(!/npm ci|npm install|npm run build|source:fetch|workflow_run:|pull_request/.test(protectedJob));
+  assert.match(protectedJob, /--binding/); assert.match(deploy, /cancel-in-progress: false/);
+  for (const text of [read('.github/workflows/checks.yml'), deploy]) for (const match of text.matchAll(/uses: ([^\s]+)/g)) assert.match(match[1], /^[a-z-]+\/[a-z-]+@[a-f0-9]{40}$/);
+  const config = JSON.parse(read('deployment.json')); assert.equal(config.productionEnabled, false); assert.equal(config.activeWriter, 'pulse-compute/pulse'); assert.deepEqual(config.exactReleases, {});
+});

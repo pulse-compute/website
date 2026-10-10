@@ -1,0 +1,104 @@
+name: Website delivery
+on:
+  workflow_dispatch:
+    inputs:
+      website_commit:
+        description: Full SHA of retained successful main-push checks (previous SHA for rollback)
+        required: true
+        type: string
+      phase:
+        description: Independent landing update or released docs promotion
+        required: true
+        type: choice
+        options: [landing, docs]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  # One writer across both phases and retries; never cancel an upload in flight.
+  group: website-production-writer
+  cancel-in-progress: false
+jobs:
+  select:
+    if: github.ref == 'refs/heads/main' && github.repository == 'pulse-compute/website'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      run_id: ${{ steps.select.outputs.run_id }}
+      artifact_id: ${{ steps.select.outputs.artifact_id }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.18.0
+      - id: select
+        run: node scripts/github-artifact.mjs select
+        env:
+          SELECTED_WEBSITE_COMMIT: ${{ inputs.website_commit }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ steps.select.outputs.artifact_id }}
+          run-id: ${{ steps.select.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: .pulse-site-artifact
+          merge-multiple: true
+      - run: node scripts/github-artifact.mjs bind .pulse-site-artifact
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: website-selection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifact-binding.json
+          if-no-files-found: error
+          retention-days: 90
+  deploy:
+    needs: select
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: website-production
+    env:
+      PULSE_DEPLOYMENT_ENVIRONMENT: website-production
+    steps:
+      # Trusted current-main tooling; selected old bytes are data, never executed.
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.18.0
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          artifact-ids: ${{ needs.select.outputs.artifact_id }}
+          run-id: ${{ needs.select.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: .pulse-site-artifact
+          merge-multiple: true
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: website-selection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .pulse-site-preview
+      - name: Deliver retained bytes; recheck run, attempt, source and inventories
+        run: node scripts/deliver.mjs --driver aws --artifact .pulse-site-artifact --binding .pulse-site-preview/artifact-binding.json --phase "$DELIVERY_PHASE" --report .pulse-site-preview/delivery-report.json
+        env:
+          DELIVERY_PHASE: ${{ inputs.phase }}
+          GITHUB_TOKEN: ${{ github.token }}
+          FASTLY_OBJECT_STORAGE_BUCKET: ${{ vars.FASTLY_OBJECT_STORAGE_BUCKET }}
+          FASTLY_OBJECT_STORAGE_REGION: ${{ vars.FASTLY_OBJECT_STORAGE_REGION }}
+          FASTLY_OBJECT_STORAGE_ENDPOINT: ${{ vars.FASTLY_OBJECT_STORAGE_ENDPOINT }}
+          FASTLY_OBJECT_STORAGE_ACCESS_KEY_ID: ${{ secrets.FASTLY_OBJECT_STORAGE_ACCESS_KEY_ID }}
+          FASTLY_OBJECT_STORAGE_SECRET_ACCESS_KEY: ${{ secrets.FASTLY_OBJECT_STORAGE_SECRET_ACCESS_KEY }}
+          FASTLY_DOCUMENTATION_SERVICE_ID: ${{ vars.FASTLY_DOCUMENTATION_SERVICE_ID }}
+          FASTLY_DOCUMENTATION_PURGE_TOKEN: ${{ secrets.FASTLY_DOCUMENTATION_PURGE_TOKEN }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: website-delivery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .pulse-site-preview/
+          if-no-files-found: warn
+          retention-days: 90

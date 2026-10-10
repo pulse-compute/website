@@ -7,7 +7,7 @@ const repository = 'https://github.com/pulse-compute/pulse';
 ---
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="color-scheme" content="dark" /><meta name="robots" content="noindex, nofollow" />
+<meta name="color-scheme" content="dark" />{process.env.PULSE_SITE_PRODUCTION !== '1' && <meta name="robots" content="noindex, nofollow" />}
 <meta name="description" content="Pulse — Write TypeScript. Compile to Wasm. Understand what you built." />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <title>Pulse — TypeScript to Wasm, without the guesswork</title>
