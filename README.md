@@ -1,5 +1,14 @@
 # Pulse website
 
+For the initial migration, use the approved [maintenance-window checklist](https://github.com/pulse-compute/pulse/blob/ca069d411a5e13af056a3e9f99ae2353cf7ba7a0/docs/internal/web06/maintenance-window.md).
+It uses the existing bucket/CDN and a verified downloaded snapshot. Downtime is
+accepted; no staging service, second region or backup bucket is required.
+`scripts/maintenance.mjs` provides local capture, verification, activation-config
+preparation, additive receipt registration and snapshot rollback. Normal delivery
+still uses the protected Website delivery workflow. The original staged recovery
+workflows remain optional. Production stays disabled until the operator merges
+the configuration generated from the real backup.
+
 Website presentation and deployment for [Pulse](https://github.com/pulse-compute/pulse).
 Product READMEs, documentation, generated references and operational procedures
 remain authoritative in the Pulse monorepo.
@@ -108,3 +117,4 @@ review-only Fastly templates live here; operational documentation stays in Pulse
 is also disabled with a placeholder origin. Actual provider capture, public
 restore/staging, credential/service configuration and writer activation require
 the infrastructure owner's separately reviewed rollout evidence.
+

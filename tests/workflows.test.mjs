@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { validateConfig } from '../scripts/delivery.mjs';
+import { cutoverGate } from '../scripts/cutover.mjs';
 const read = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 test('checks cannot receive deployment authority and seal only after artifact/frontend checks', () => {
   const checks = read('.github/workflows/checks.yml');
@@ -16,7 +18,10 @@ test('manual delivery selects retained bytes before protected approval; protecte
   assert.ok(!/npm ci|npm install|npm run build|source:fetch|workflow_run:|pull_request/.test(protectedJob));
   assert.match(protectedJob, /--binding/); assert.match(deploy, /cancel-in-progress: false/);
   for (const text of [read('.github/workflows/checks.yml'), deploy]) for (const match of text.matchAll(/uses: ([^\s]+)/g)) assert.match(match[1], /^[a-z-]+\/[a-z-]+@[a-f0-9]{40}$/);
-  const config = JSON.parse(read('deployment.json')); assert.equal(config.productionEnabled, false); assert.equal(config.activeWriter, 'pulse-compute/pulse'); assert.deepEqual(config.exactReleases, {});
+  const config = validateConfig(JSON.parse(read('deployment.json')));
+  if (config.productionEnabled) {
+    assert.equal(config.activeWriter, config.repository); cutoverGate(config);
+  } else assert.equal(config.activeWriter, 'pulse-compute/pulse');
 });
 test('recovery and staging use protected current-main tooling; public browser has no provider secrets', () => {
   const recovery = read('.github/workflows/website-recovery.yml'), staging = read('.github/workflows/website-stage.yml');
@@ -30,5 +35,7 @@ test('recovery and staging use protected current-main tooling; public browser ha
   assert.ok(!/npm ci|npm run build|source:fetch/.test(protectedStage)); assert.ok(!/secrets\.|FASTLY_|environment:/.test(browser));
   assert.match(protectedStage, /--mutable-only true/); assert.match(browser, /check-staging-browser/);
   const config = JSON.parse(read('staging.json')); assert.equal(config.stagingEnabled, false); assert.equal(config.productionEnabled, false);
-  const production = JSON.parse(read('deployment.json')); assert.equal(production.cutover, null); assert.deepEqual(production.recoveryApprovals, {}); assert.deepEqual(production.retainedArtifacts, {});
+  const production = JSON.parse(read('deployment.json'));
+  if (production.cutover !== null) cutoverGate(production);
 });
+

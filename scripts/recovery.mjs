@@ -26,7 +26,7 @@ const putFile = (root, path, body) => { mkdirSync(dirname(join(root, safePath(pa
 function fresh(root) { if (existsSync(root)) throw new Error('Recovery output already exists'); mkdirSync(root, { recursive: true }); }
 function required(entries, path) { const found = entries.find((item) => item.path === path); if (!found) throw new Error(`Missing recovery object: ${path}`); return found; }
 export function validateSnapshot(root, manifest, plan) {
-  if (manifest.kind !== 'published-prefix' || manifest.sourcePrefix !== 'pulse' || !['protected-storage-capture', 'filesystem-simulation'].includes(manifest.provenance)
+  if (manifest.kind !== 'published-prefix' || manifest.sourcePrefix !== 'pulse' || !['protected-storage-capture', 'operator-storage-capture', 'filesystem-simulation'].includes(manifest.provenance)
       || !plan || plan.schemaVersion !== 'pulse.website-recovery-plan.v1' || manifest.planSha256 !== hash(json(plan))) throw new Error('Invalid snapshot provenance/plan');
   const get = (path) => readFileSync(join(root, 'objects', required(manifest.objects, path).path));
   for (const path of ['index.html', '404.html', 'latest/index.html', 'latest/getting-started/index.html', 'versions.json', 'site-manifest.json', 'public-site-manifest.json']) required(manifest.objects, path);
@@ -170,9 +170,9 @@ export async function restore({ root, approvedDigest, config, adapter, mutableOn
     if (config.environment !== 'website-production' || !mutableOnly || cutoverGate(config).snapshotSha256 !== approvedDigest) throw new Error('Reviewed initial production rollback snapshot required');
   } else if (config.environment !== 'website-staging') throw new Error('Recovery restoration requires isolated staging authority');
   const recovery = verifyRecovery(root, approvedDigest);
-  if (productionRollback && recovery.manifest.provenance !== 'protected-storage-capture') throw new Error('Production rollback rejects simulated recovery');
+  if (productionRollback && !approvedSnapshot(recovery, config)) throw new Error('Production rollback rejects simulated or unapproved recovery');
   if (recovery.manifest.kind !== 'published-prefix') throw new Error('Published snapshot required for restore');
-  const mutable = (path) => ['.nojekyll', '404.html', 'index.html', 'public-site-manifest.json', 'site-manifest.json', 'versions.json'].includes(path) || path.startsWith('latest/');
+  const mutable = (path) => ['.nojekyll', '404.html', 'index.html', 'favicon.svg', 'public-site-manifest.json', 'site-manifest.json', 'versions.json'].includes(path) || path.startsWith('latest/');
   const entries = recovery.manifest.objects.filter((item) => !mutableOnly || mutable(item.path));
   const receipts = exactReceipts(recovery);
   if (productionRollback) {
@@ -216,7 +216,7 @@ export async function verifySnapshotPublic(recovery, config, fetcher = fetch, re
 }
 export async function registerExact({ root, approvedDigest, config, adapter, retryOptions }) {
   const recovery = verifyRecovery(root, approvedDigest);
-  if (recovery.manifest.provenance !== 'protected-storage-capture' || config.recoveryApprovals?.[approvedDigest] !== 'protected-storage-capture') throw new Error('Snapshot has no committed human-reviewed production preservation approval');
+  if (!approvedSnapshot(recovery, config)) throw new Error('Snapshot has no committed human-reviewed production preservation approval');
   const receipts = exactReceipts(recovery);
   // Check every retained exact object and the original receipt before writes.
   const original = recovery.manifest.objects.filter((item) => receipts.some((receipt) => item.path.startsWith(receipt.path.slice('deployments/exact/'.length, -5) + '/')) || /^deployments\/v[^/]+\.json$/.test(item.path));
@@ -238,3 +238,10 @@ export function retainedApproval(recovery, config) {
   if (!candidate || !approved || approved.candidateSha256 !== candidate.digest || approved.websiteCommit !== candidate.manifest.website.commit || approved.sourceCommit !== candidate.manifest.source.commit) throw new Error('Durable candidate lacks committed reviewed identity approval');
   return candidate;
 }
+function approvedSnapshot(recovery, config) {
+  const provenance = recovery.manifest.provenance;
+  if (provenance === 'protected-storage-capture') return config.recoveryApprovals?.[recovery.digest] === provenance;
+  return provenance === 'operator-storage-capture' && config.cutover?.schemaVersion === 'pulse.website-cutover.v2'
+    && cutoverGate(config).snapshotSha256 === recovery.digest;
+}
+

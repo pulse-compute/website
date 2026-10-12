@@ -6,10 +6,13 @@ import { tmpdir } from 'node:os';
 import { hash, json, files, cache } from '../scripts/artifact.mjs';
 import { capture, verifyRecovery, backup, fetchRecovery, restore, registerExact, exactReceipts, verifySnapshotPublic } from '../scripts/recovery.mjs';
 import { filesystemAdapter, validateConfig, stagingGuard, productionGuard, captureAwsAdapter, backupAwsAdapter, preservationAwsAdapter, awsAdapter } from '../scripts/delivery.mjs';
+import { prepareMaintenanceConfig, main as maintenanceMain, outsideCheckout } from '../scripts/maintenance.mjs';
+import { maintenanceAwsAdapter } from '../scripts/delivery.mjs';
+import { cutoverGate } from '../scripts/cutover.mjs';
 import { combinePolicies } from '../scripts/cdn-plan.mjs';
 import { approvedCutover, approvedExact, approvedRetained } from './support/cutover.mjs';
 const instant = { attempts: 1, delayMs: 0 }, sha = 'b'.repeat(40);
-async function fixture(t) {
+async function fixture(t, full = false) {
   const root = mkdtempSync(join(tmpdir(), 'web06-')); t.after(() => rmSync(root, { recursive: true, force: true }));
   const storage = join(root, 'source'), adapter = filesystemAdapter(storage), objects = new Map();
   const put = async (path, body = Buffer.from(path), extra = {}) => {
@@ -17,18 +20,21 @@ async function fixture(t) {
     const headers = { ContentType: path.endsWith('.json') ? 'application/json' : path.endsWith('.css') ? 'text/css' : 'text/html', CacheControl: path === '404.html' ? cache.notFound : path.startsWith('v') || path.startsWith('deployments/') ? cache.immutable : cache.mutable, Metadata: { original: 'retained' }, ...extra };
     const item = { body, contentType: headers.ContentType, cacheControl: headers.CacheControl, headers, bytes: body.length, sha256: hash(body) }; objects.set(path, item); await adapter.put('pulse/' + path, body, item);
   };
-  const segments = ['v1.0.0-beta.7', 'v1.0.0-beta.6'];
+  const segments = (full ? ['7', '6', '4', '3', '2', '1'] : ['7', '6']).map((v) => 'v1.0.0-beta.' + v);
   for (const segment of segments) for (const path of ['index.html', 'getting-started/index.html', 'reference/cli/index.html', 'release-manifest.json', 'site-version-manifest.json', 'assets/site.css', 'assets/site.js']) {
     await put(`${segment}/${path}`, path === 'release-manifest.json' ? { releaseVersion: segment.slice(1) } : path === 'site-version-manifest.json' ? { releaseVersion: segment.slice(1) } : Buffer.from(segment + '/' + path));
   }
   await put('v1.0.0-beta.6/assets/site.css', Buffer.from('original css'), { ContentLanguage: 'en', ContentDisposition: 'inline', Expires: '2099-01-01T00:00:00+00:00', Metadata: { custom: 'original' } });
-  for (const path of ['index.html', '404.html', 'latest/index.html', 'latest/getting-started/index.html', 'site-manifest.json', 'public-site-manifest.json']) await put(path);
+  for (const path of ['index.html', '404.html', 'latest/index.html', 'latest/getting-started/index.html', 'favicon.svg', 'site-manifest.json', 'public-site-manifest.json']) await put(path);
   await put('versions.json', { schemaVersion: 'pulse.documentation-versions.v1', latest: '1.0.0-beta.7', versions: segments.map((segment) => ({ version: segment.slice(1), segment })) });
   await put('v1.0.0-beta.5/partial.txt', Buffer.from('preserve unknown beta5 object'));
   const exact = [...objects].filter(([path]) => path.startsWith(segments[0] + '/')).sort(([a], [b]) => a.localeCompare(b)).map(([relativePath, item]) => ({ relativePath, bytes: item.bytes, sha256: item.sha256 }));
   await put('deployments/v1.0.0-beta.7.json', { schemaVersion: 'pulse.documentation-deployment-receipt.v1', releaseVersion: '1.0.0-beta.7', releaseTag: 'v1.0.0-beta.7', source: { commit: sha, ref: 'refs/tags/v1.0.0-beta.7' }, objectPrefix: 'pulse', exactVersionRoot: segments[0], exactVersionObjectCount: exact.length, exactVersionTreeSha256: hash(Buffer.from(exact.map((item) => `${item.sha256}  ${item.relativePath}\n`).join(''))), objects: exact });
-  const archive = [...objects].filter(([path]) => path.startsWith(segments[1] + '/')).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  const plan = { schemaVersion: 'pulse.website-recovery-plan.v1', releaseVersion: '1.0.0-beta.7', sourceCommit: sha, unpublishedVersions: ['1.0.0-beta.5'], archives: [{ segment: segments[1], sourceCommit: sha, fileCount: archive.length, bytes: archive.reduce((sum, [, item]) => sum + item.bytes, 0), treeSha256: hash(Buffer.from(archive.map(([path, item]) => `${path.slice(segments[1].length + 1)}\0${item.bytes}\0${item.sha256}\n`).join(''))) }] };
+  const archives = segments.slice(1).map((segment) => {
+    const archive = [...objects].filter(([path]) => path.startsWith(segment + '/')).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+    return { segment, sourceCommit: sha, fileCount: archive.length, bytes: archive.reduce((sum, [, item]) => sum + item.bytes, 0), treeSha256: hash(Buffer.from(archive.map(([path, item]) => `${path.slice(segment.length + 1)}\0${item.bytes}\0${item.sha256}\n`).join(''))) };
+  });
+  const plan = { schemaVersion: 'pulse.website-recovery-plan.v1', releaseVersion: '1.0.0-beta.7', sourceCommit: sha, unpublishedVersions: ['1.0.0-beta.5'], archives };
   adapter.list = async () => files(join(storage, 'objects/pulse'));
   const config = { ...JSON.parse(readFileSync(new URL('../staging.json', import.meta.url))), stagingEnabled: true };
   return { root, adapter, plan, provenance: 'protected-storage-capture', config, objects, put, output: join(root, 'capture'), retryOptions: instant };
@@ -95,7 +101,7 @@ test('preservation registration requires reviewed snapshot and compares every or
   await assert.rejects(registerExact({ root: recovery.root, approvedDigest: recovery.digest, config, adapter, retryOptions: instant }), /preservation bytes/); assert.equal(writes.length, 0);
 });
 test('staging cannot name production authority; production activation requires all reviewed evidence and drained old writer', () => {
-  const stage = JSON.parse(readFileSync(new URL('../staging.json', import.meta.url))), production = JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url)));
+  const stage = JSON.parse(readFileSync(new URL('../staging.json', import.meta.url))), production = { ...JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url))), productionEnabled: false, activeWriter: 'pulse-compute/pulse', cutover: null };
   for (const changed of [{ origin: 'https://pulsecompute.io' }, { objectPrefix: 'pulse' }, { productionEnabled: true }]) assert.throws(() => validateConfig({ ...stage, ...changed }), /staging/);
   assert.throws(() => stagingGuard(stage), /disabled/); assert.throws(() => productionGuard(production), /disabled/);
   const config = { ...production, productionEnabled: true, activeWriter: production.repository };
@@ -211,3 +217,76 @@ test('filesystem metadata cannot replace the actual body used for capture and ve
   assert.equal((await f.adapter.read('pulse/index.html')).body.toString(), 'index.html');
   const recovery = await capture(f); assert.equal(readFileSync(join(recovery.root, 'objects/index.html'), 'utf8'), 'index.html');
 });
+
+async function maintenanceFixture(t) {
+  const f = await fixture(t, true), recovery = await capture({ ...f, provenance: 'operator-storage-capture' });
+  const config = prepareMaintenanceConfig({ config: JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url))),
+    recovery, reviewer: 'synthetic-operator-fixture', backupSaved: true, downtimeAccepted: true, writersStopped: true });
+  return { ...f, recovery, config };
+}
+test('maintenance window derives all six exact receipts from actual saved bytes without staging or backup infrastructure', async (t) => {
+  const f = await maintenanceFixture(t);
+  assert.equal(Object.keys(f.config.exactReleases).length, 6);
+  assert.equal(f.config.cutover.snapshotSha256, f.recovery.digest);
+  assert.equal(f.config.cutover.stagingOrigin, undefined);
+  assert.deepEqual(f.config.retainedArtifacts, {});
+  const report = await registerExact({ root: f.recovery.root, approvedDigest: f.recovery.digest, config: f.config, adapter: f.adapter, retryOptions: instant });
+  assert.deepEqual(report.exactReleases, f.config.exactReleases);
+  for (const item of exactReceipts(f.recovery)) assert.equal(hash((await f.adapter.read('pulse/' + item.path)).body), item.sha256);
+  assert.equal(f.config.recoveryApprovals[f.recovery.digest], 'operator-storage-capture');
+  const env = { GITHUB_REPOSITORY: f.config.repository, GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_dispatch',
+    GITHUB_WORKFLOW_REF: `${f.config.repository}/.github/workflows/website-deploy.yml@refs/heads/main`, PULSE_DEPLOYMENT_ENVIRONMENT: 'website-production' };
+  productionGuard(f.config, env);
+  assert.throws(() => productionGuard(f.config, { ...env, GITHUB_REF: 'refs/pull/1/merge' }), /context/);
+});
+test('maintenance approval rejects missing backup, downtime, writer or exact preservation and never treats simulation as provider capture', async (t) => {
+  const f = await maintenanceFixture(t), options = { config: f.config, recovery: f.recovery, reviewer: 'synthetic', backupSaved: true, downtimeAccepted: true, writersStopped: true };
+  for (const field of ['backupSaved', 'downtimeAccepted', 'writersStopped']) assert.throws(() => prepareMaintenanceConfig({ ...options, [field]: false }), /required/);
+  assert.throws(() => prepareMaintenanceConfig({ ...options, recovery: { ...f.recovery, manifest: { ...f.recovery.manifest, provenance: 'filesystem-simulation' } } }), /required/);
+  for (const mutate of [(c) => c.cutover.backupSaved = false, (c) => c.cutover.downtimeAccepted = false,
+    (c) => c.cutover.writer.oldRunsDrained = false, (c) => delete c.recoveryApprovals[f.recovery.digest], (c) => delete c.exactReleases['1.0.0-beta.1']]) {
+    const c = structuredClone(f.config); mutate(c); assert.throws(() => cutoverGate(c));
+  }
+  const old = { ...f.config, cutover: approvedCutover() };
+  await assert.rejects(registerExact({ root: f.recovery.root, approvedDigest: f.recovery.digest, config: old, adapter: f.adapter, retryOptions: instant }), /approval/);
+});
+test('saved operator snapshot restores original root, favicon and aliases while preserving versions and newly uploaded assets', async (t) => {
+  const f = await maintenanceFixture(t);
+  await f.put('index.html', Buffer.from('new homepage')); await f.put('favicon.svg', Buffer.from('new favicon'));
+  await f.put('latest/index.html', Buffer.from('new docs')); await f.put('_astro/new.css', Buffer.from('new hashed asset'));
+  const report = await restore({ root: f.recovery.root, approvedDigest: f.recovery.digest, config: f.config, adapter: f.adapter, mutableOnly: true, productionRollback: true, retryOptions: instant });
+  assert.equal(report.productionRollback, true);
+  for (const path of ['index.html', 'favicon.svg', 'latest/index.html']) assert.equal((await f.adapter.read('pulse/' + path)).body.toString(), path);
+  assert.equal((await f.adapter.read('pulse/_astro/new.css')).body.toString(), 'new hashed asset');
+  assert.ok(await f.adapter.read('pulse/v1.0.0-beta.5/partial.txt'));
+  writeFileSync(join(f.recovery.root, 'objects/index.html'), 'tampered'); let writes = 0;
+  await assert.rejects(restore({ root: f.recovery.root, approvedDigest: f.recovery.digest, config: f.config, adapter: { read: f.adapter.read, put: async () => writes++ }, mutableOnly: true, productionRollback: true, retryOptions: instant }), /bytes mismatch/);
+  assert.equal(writes, 0);
+});
+test('local maintenance adapter cannot replace workflow authority or mutate objects outside its operation', async (t) => {
+  const f = await maintenanceFixture(t), env = Object.fromEntries(Object.entries(recoveryEnv).filter(([key]) => key.startsWith('FASTLY_'))), calls = [];
+  const run = (_, args) => { calls.push(args); return args[0] === '--version' ? 'aws-cli/2.0' : JSON.stringify({ Contents: [{ Key: 'pulse/index.html' }], IsTruncated: false }); };
+  assert.throws(() => maintenanceAwsAdapter('capture', f.config, { ...env, CI: 'true' }, run), /local operator/);
+  assert.throws(() => maintenanceAwsAdapter('register', { ...f.config, productionEnabled: false }, env, run), /activation/);
+  const reader = maintenanceAwsAdapter('capture', f.config, env, run);
+  assert.deepEqual(await reader.list(), ['index.html']); await assert.rejects(reader.put('pulse/index.html', Buffer.from('x'), {}), /Read-only/);
+  const register = maintenanceAwsAdapter('register', f.config, env, run), rollback = maintenanceAwsAdapter('rollback', f.config, env, run);
+  await assert.rejects(register.put('pulse/latest/index.html', Buffer.from('x'), {}), /scope/);
+  await assert.rejects(rollback.put('pulse/v1.0.0-beta.7/index.html', Buffer.from('x'), {}), /scope/);
+  await assert.rejects(rollback.put('elsewhere/index.html', Buffer.from('x'), {}), /scope/);
+  assert.ok(calls.every((args) => !args.includes('put-object') && !args.includes('delete-object')));
+});
+test('maintenance CLI requires explicit confirmations, verifies external backups and writes only a reviewable proposal', async (t) => {
+  const f = await maintenanceFixture(t), out = join(f.root, 'proposal.json');
+  assert.throws(() => outsideCheckout('scripts/backup'), /outside/);
+  await assert.rejects(maintenanceMain(['capture', '--output', f.output]), /confirm-writers-stopped/);
+  await assert.rejects(maintenanceMain(['rollback', '--snapshot', f.output, '--confirm-writers-stopped', 'false']), /must be true/);
+  const before = readFileSync(new URL('../deployment.json', import.meta.url));
+  const verified = await maintenanceMain(['verify', '--snapshot', f.output, '--digest', f.recovery.digest]);
+  assert.equal(verified.verified, true);
+  await maintenanceMain(['prepare', '--snapshot', f.output, '--digest', f.recovery.digest, '--reviewer', 'synthetic', '--backup-saved', 'true', '--accept-downtime', 'true', '--confirm-writers-stopped', 'true', '--output', out]);
+  assert.equal(JSON.parse(readFileSync(out)).cutover.snapshotSha256, f.recovery.digest);
+  assert.deepEqual(readFileSync(new URL('../deployment.json', import.meta.url)), before);
+  await assert.rejects(maintenanceMain(['verify', '--snapshot', f.output, '--digest', '0'.repeat(64)]), /authentication/);
+});
+
