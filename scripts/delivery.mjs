@@ -68,6 +68,27 @@ export function captureAwsAdapter(env = process.env, run = execFileSync) {
   protectedContext({ repository: 'pulse-compute/website', environment: 'website-recovery' }, env, 'website-recovery.yml');
   return storageAdapter('pulse', env, run, true, true);
 }
+// Explicit operator command, never a substitute for protected workflow context.
+// Capture cannot write; registration can only add receipts; rollback can only
+// restore the saved mutable selection. No bucket-wide sync/delete is exposed.
+export function maintenanceAwsAdapter(operation, config, env = process.env, run = execFileSync) {
+  validateConfig(config);
+  if (env.CI || env.GITHUB_ACTIONS || config.environment !== 'website-production'
+      || !['capture', 'register', 'rollback'].includes(operation)) throw new Error('Maintenance commands require a local operator and production configuration');
+  if (operation !== 'capture') {
+    if (!config.productionEnabled || config.activeWriter !== config.repository
+        || cutoverGate(config).schemaVersion !== 'pulse.website-cutover.v2') throw new Error('Reviewed maintenance-window activation required');
+  }
+  const storage = storageAdapter('pulse', env, run, operation === 'capture', operation === 'capture');
+  if (operation === 'capture') return storage;
+  return { read: storage.read, async put(key, body, entry) {
+    const permitted = operation === 'register'
+      ? /^pulse\/deployments\/exact\/v[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?\.json$/.test(key)
+      : /^pulse\/(?:latest\/.+|\.nojekyll|404\.html|index\.html|favicon\.svg|public-site-manifest\.json|site-manifest\.json|versions\.json)$/.test(key);
+    if (!permitted) throw new Error('Object outside maintenance operation scope');
+    return storage.put(key, body, entry);
+  } };
+}
 export function preservationAwsAdapter(env = process.env, run = execFileSync) {
   // A narrow exception permits additive reviewed receipts, never version data.
   const reader = captureAwsAdapter(env, run), writer = storageAdapter('pulse', env, run);
@@ -310,3 +331,4 @@ export async function deliver({ artifact, config, adapter, phase, npm = verifyNp
   const publicReport = publicCheck ? await publicCheck(candidate, exact) : null;
   return { schemaVersion: 'pulse.website-delivery-result.v1', artifactSha256: candidate.digest, phase, objectCount: selected.length, npmReport, publicReport };
 }
+
