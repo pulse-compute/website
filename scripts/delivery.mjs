@@ -223,6 +223,19 @@ export async function verifyReleaseTag(candidate, fetcher = fetch) {
   return { tag: source.tag, commit: identity.sha };
 }
 
+// Pulse's released packer replaces workspace protocols with the exact release
+// version in all three dependency sections. Keep sealed source facts unchanged;
+// derive the published expectation here, without executing imported Pulse code.
+export function publishedDependencies(source, release, packageName, field) {
+  const names = new Set(release.packages.map(entry => entry.name));
+  return Object.fromEntries(Object.entries(source || {}).map(([name, version]) => {
+    if (typeof version !== 'string') throw new Error(`Invalid source dependency: ${packageName} ${field}.${name}`);
+    if (!version.startsWith('workspace:')) return [name, version];
+    if (!name.startsWith('@pulse-compute/') || !names.has(name)) throw new Error(`Workspace dependency outside release catalog: ${packageName} ${field}.${name}`);
+    return [name, release.releaseVersion];
+  }).sort(([a], [b]) => a.localeCompare(b)));
+}
+
 export async function verifyNpm(candidate, fetcher = fetch) {
   const release = candidate.release, registry = release.publication?.registry;
   if (registry !== 'https://registry.npmjs.org' || !Array.isArray(release.packages) || !release.packages.length) throw new Error('Invalid released npm catalog');
@@ -235,8 +248,11 @@ export async function verifyNpm(candidate, fetcher = fetch) {
     const facts = candidate.packageFacts.find((fact) => fact.name === entry.name);
     if (!facts) throw new Error('Missing source package facts');
     const sorted = (value) => Object.entries(value || {}).sort(([a], [b]) => a.localeCompare(b));
-    for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) if (JSON.stringify(sorted(metadata[field])) !== JSON.stringify(sorted(facts[field]))) throw new Error(`npm source dependency facts mismatch: ${entry.name}`);
-    for (const [name, version] of Object.entries({ ...metadata.dependencies, ...metadata.optionalDependencies })) if (names.has(name) && version !== release.releaseVersion) throw new Error(`npm dependency mismatch: ${entry.name} -> ${name}`);
+    for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+      const expected = publishedDependencies(facts[field], release, entry.name, field);
+      if (JSON.stringify(sorted(metadata[field])) !== JSON.stringify(sorted(expected))) throw new Error(`npm published dependency facts mismatch: ${entry.name} ${field}`);
+    }
+    for (const [name, version] of Object.entries({ ...metadata.dependencies, ...metadata.optionalDependencies, ...metadata.peerDependencies })) if (names.has(name) && version !== release.releaseVersion) throw new Error(`npm dependency mismatch: ${entry.name} -> ${name}`);
     const integrity = /^sha512-([A-Za-z0-9+/]+={0,2})$/.exec(metadata.dist?.integrity || '');
     if (!integrity || !/^[a-f0-9]{40}$/.test(metadata.dist?.shasum || '')) throw new Error(`npm integrity missing: ${entry.name}`);
     const tarball = new URL(metadata.dist.tarball);
@@ -378,9 +394,9 @@ export async function deliver({ artifact, config, adapter, phase, npm = verifyNp
   if (!selected.length) throw new Error('Empty deployment selection');
   // All gates and collision checks precede writes. Published exact trees remain read-only.
   if (phase === 'docs') await tag(candidate);
-  const exact = phase === 'docs' ? await exactProof(candidate, config, adapter) : null;
   const npmReport = phase === 'docs' ? await npm(candidate) : null;
   if (npmReport && (npmReport.artifactSha256 !== candidate.digest || npmReport.sourceCommit !== candidate.manifest.source.commit)) throw new Error('npm verification binding differs');
+  const exact = phase === 'docs' ? await exactProof(candidate, config, adapter) : null;
   const key = (entry) => `${config.objectPrefix}/${entry.path}`;
   const receipts = { path: `deployments/website/${candidate.digest}/${phase}.json`, contentType: 'application/json; charset=utf-8', cacheControl: cache.immutable };
   const receiptBody = json({ schemaVersion: 'pulse.website-delivery.v1', artifactSha256: candidate.digest, websiteCommit: candidate.manifest.website.commit,

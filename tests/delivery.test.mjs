@@ -374,3 +374,45 @@ test('first publication never replaces an existing preservation receipt with new
     adapter: { ...f.adapter, put: async () => writes++ } }), /Existing preservation receipt/);
   assert.equal(writes, 0);
 });
+
+test('npm gate compares packed workspace dependencies in all sections and preserves strict registry checks', async t => {
+  const f = fixture(t), c = structuredClone(f.candidate), name = '@pulse-compute/cli';
+  const bytes = Buffer.from('published tarball');
+  const metadata = { name, version: '1.2.3', gitHead: sourceSha, dist: {
+    tarball: 'https://registry.npmjs.org/cli/-/cli-1.2.3.tgz',
+    integrity: 'sha512-' + createHash('sha512').update(bytes).digest('base64'), shasum: createHash('sha1').update(bytes).digest('hex') } };
+  const fetcher = async url => url.endsWith('.tgz') ? new Response(bytes) : Response.json(metadata);
+  for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    c.packageFacts[0][field] = { [name]: 'workspace:*', external: '^2.3.0' };
+    metadata[field] = { external: '^2.3.0', [name]: '1.2.3' };
+  }
+  assert.equal((await verifyNpm(c, fetcher)).packages.length, 1);
+  assert.equal(c.packageFacts[0].dependencies[name], 'workspace:*', 'sealed source facts stay unchanged');
+  for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    for (const bad of ['workspace:*', '^1.2.3', '1.2.4']) {
+      metadata[field][name] = bad; await assert.rejects(verifyNpm(c, fetcher), /published dependency facts mismatch/);
+    }
+    metadata[field][name] = '1.2.3'; metadata[field].external = '^2.4.0';
+    await assert.rejects(verifyNpm(c, fetcher), /published dependency facts mismatch/);
+    delete metadata[field].external; await assert.rejects(verifyNpm(c, fetcher), /published dependency facts mismatch/);
+    metadata[field].external = '^2.3.0'; metadata[field].extra = '1.0.0';
+    await assert.rejects(verifyNpm(c, fetcher), /published dependency facts mismatch/); delete metadata[field].extra;
+    c.packageFacts[0][field].external = 'workspace:*';
+    await assert.rejects(verifyNpm(c, fetcher), /outside release catalog/); c.packageFacts[0][field].external = '^2.3.0';
+    c.packageFacts[0][field]['@pulse-compute/unlisted'] = 'workspace:*';
+    await assert.rejects(verifyNpm(c, fetcher), /outside release catalog/); delete c.packageFacts[0][field]['@pulse-compute/unlisted'];
+  }
+  // The canonical Pulse packer pins workspace:^ and workspace:~ too; do not
+  // apply general pnpm range expansion instead of this release contract.
+  c.packageFacts[0].dependencies[name] = 'workspace:^';
+  c.packageFacts[0].peerDependencies[name] = 'workspace:~';
+  await verifyNpm(c, fetcher);
+  metadata.gitHead = sha; await assert.rejects(verifyNpm(c, fetcher), /identity mismatch/); metadata.gitHead = sourceSha;
+  metadata.dist.shasum = '0'.repeat(40); await assert.rejects(verifyNpm(c, fetcher), /checksum mismatch/);
+});
+test('npm failures precede exact inventory reads as well as writes', async t => {
+  const f = firstFixture(t); let storageCalls = 0;
+  await assert.rejects(deliver({ ...f, phase: 'docs', mode: 'manual', npm: async () => { throw new Error('registry mismatch'); },
+    adapter: { read: async () => storageCalls++, put: async () => storageCalls++, listExact: async () => storageCalls++ } }), /registry mismatch/);
+  assert.equal(storageCalls, 0);
+});
