@@ -19,6 +19,17 @@ on:
         required: true
         type: choice
         options: [landing, docs]
+      purge_mode:
+        description: Manual leaves cache freshness pending your flush and verification
+        required: true
+        type: choice
+        default: automatic
+        options: [automatic, manual]
+      verify_only:
+        description: Verify the same delivered artifact after manual flush; no upload or purge
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -75,6 +86,8 @@ jobs:
     environment: website-production
     env:
       PULSE_DEPLOYMENT_ENVIRONMENT: website-production
+      PURGE_MODE: ${{ inputs.purge_mode }}
+      VERIFY_ONLY: ${{ inputs.verify_only }}
       LEGACY_DIGEST: ${{ inputs.legacy_snapshot_digest }}
     steps:
       # Trusted current-main tooling; selected old bytes are data, never executed.
@@ -103,9 +116,9 @@ jobs:
         run: |
           if [ -n "$LEGACY_DIGEST" ]; then
             node scripts/recover.mjs fetch --driver aws --digest "$LEGACY_DIGEST" --output .pulse-site-preview/legacy
-            node scripts/deliver.mjs --driver aws --artifact .pulse-site-artifact --binding .pulse-site-preview/artifact-binding.json --phase "$DELIVERY_PHASE" --legacy-snapshot .pulse-site-preview/legacy --snapshot-digest "$LEGACY_DIGEST" --report .pulse-site-preview/delivery-report.json
+            node scripts/deliver.mjs --driver aws --artifact .pulse-site-artifact --binding .pulse-site-preview/artifact-binding.json --phase "$DELIVERY_PHASE" --legacy-snapshot .pulse-site-preview/legacy --snapshot-digest "$LEGACY_DIGEST" --purge-mode "$PURGE_MODE" --verify-only "$VERIFY_ONLY" --report .pulse-site-preview/delivery-report.json
           else
-            node scripts/deliver.mjs --driver aws --artifact .pulse-site-artifact --binding .pulse-site-preview/artifact-binding.json --phase "$DELIVERY_PHASE" --report .pulse-site-preview/delivery-report.json
+            node scripts/deliver.mjs --driver aws --artifact .pulse-site-artifact --binding .pulse-site-preview/artifact-binding.json --phase "$DELIVERY_PHASE" --purge-mode "$PURGE_MODE" --verify-only "$VERIFY_ONLY" --report .pulse-site-preview/delivery-report.json
           fi
         env:
           DELIVERY_PHASE: ${{ inputs.phase }}
@@ -129,9 +142,9 @@ jobs:
           node scripts/recover.mjs fetch --driver aws --digest "$DURABLE_DIGEST" --output .pulse-site-preview/durable
           if [ -n "$LEGACY_DIGEST" ]; then
             node scripts/recover.mjs fetch --driver aws --digest "$LEGACY_DIGEST" --output .pulse-site-preview/legacy
-            node scripts/deliver.mjs --driver aws --artifact .pulse-site-preview/durable/artifact --retained-digest "$DURABLE_DIGEST" --phase "$DELIVERY_PHASE" --legacy-snapshot .pulse-site-preview/legacy --snapshot-digest "$LEGACY_DIGEST" --report .pulse-site-preview/delivery-report.json
+            node scripts/deliver.mjs --driver aws --artifact .pulse-site-preview/durable/artifact --retained-digest "$DURABLE_DIGEST" --phase "$DELIVERY_PHASE" --legacy-snapshot .pulse-site-preview/legacy --snapshot-digest "$LEGACY_DIGEST" --purge-mode "$PURGE_MODE" --verify-only "$VERIFY_ONLY" --report .pulse-site-preview/delivery-report.json
           else
-            node scripts/deliver.mjs --driver aws --artifact .pulse-site-preview/durable/artifact --retained-digest "$DURABLE_DIGEST" --phase "$DELIVERY_PHASE" --report .pulse-site-preview/delivery-report.json
+            node scripts/deliver.mjs --driver aws --artifact .pulse-site-preview/durable/artifact --retained-digest "$DURABLE_DIGEST" --phase "$DELIVERY_PHASE" --purge-mode "$PURGE_MODE" --verify-only "$VERIFY_ONLY" --report .pulse-site-preview/delivery-report.json
           fi
         env:
           DURABLE_DIGEST: ${{ inputs.durable_digest }}
@@ -148,6 +161,17 @@ jobs:
           FASTLY_BACKUP_ENDPOINT: ${{ vars.FASTLY_BACKUP_ENDPOINT }}
           FASTLY_BACKUP_ACCESS_KEY_ID: ${{ secrets.FASTLY_BACKUP_ACCESS_KEY_ID }}
           FASTLY_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.FASTLY_BACKUP_SECRET_ACCESS_KEY }}
+      - name: Summarize storage and public freshness separately
+        if: always()
+        run: |
+          node --input-type=module <<'NODE'
+          import { existsSync, readFileSync, appendFileSync } from 'node:fs';
+          const path = '.pulse-site-preview/delivery-report.json';
+          if (existsSync(path)) {
+            const report = JSON.parse(readFileSync(path));
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Storage: ${report.storage?.status || 'not-verified'}\n\nPurge: ${report.purge?.status || 'not-requested'}\n\nPublic freshness: ${report.freshness?.status || 'not-verified'}\n`);
+          }
+          NODE
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:

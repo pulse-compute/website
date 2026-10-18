@@ -1,13 +1,100 @@
 # Pulse website
 
-For the initial migration, use the approved [maintenance-window checklist](https://github.com/pulse-compute/pulse/blob/ca069d411a5e13af056a3e9f99ae2353cf7ba7a0/docs/internal/web06/maintenance-window.md).
-It uses the existing bucket/CDN and a verified downloaded snapshot. Downtime is
-accepted; no staging service, second region or backup bucket is required.
-`scripts/maintenance.mjs` provides local capture, verification, activation-config
-preparation, additive receipt registration and snapshot rollback. Normal delivery
-still uses the protected Website delivery workflow. The original staged recovery
-workflows remain optional. Production stays disabled until the operator merges
-the configuration generated from the real backup.
+The initial handoff uses one maintenance window, the existing bucket/CDN and
+Nathan's existing backup. Downtime is accepted. Do not create another backup,
+staging service, second region or preview-safety exercise for this handoff.
+The [canonical maintenance-window procedure](https://github.com/pulse-compute/pulse/blob/ca069d411a5e13af056a3e9f99ae2353cf7ba7a0/docs/internal/web06/maintenance-window.md)
+remains in Pulse; the current tooling differences and remaining blockers are below.
+
+## Handoff status and remaining review
+
+`deployment.json` deliberately remains disabled: `productionEnabled: false`,
+`activeWriter: pulse-compute/pulse`, no cutover approval and no invented receipts.
+`activeWriter` records the last reviewed owner; it does not assert that the old
+workflow is running. Nathan reports that workflow disabled. Disabling it does
+not drain an already running or queued job; confirm it is idle before activation.
+Merging this implementation does not activate a writer or deploy anything.
+
+The reviewed production target is **Pulse beta.9**, tag `v1.0.0-beta.9`, commit
+`fda16de1b3520c65cc62574878727e753ade850c`, recorded as `productionSource`.
+Both landing and docs delivery reject other artifact source identities before
+storage writes, including the old beta.7 artifact. An older retained website
+commit can be replayed only if it has the same reviewed Pulse source; moving
+back to a different product release requires explicit source review. The initial
+saved-snapshot rollback remains separately bound to its reviewed snapshot.
+
+The renderer's `source-lock.json`, route baseline and recovery plan still describe
+beta.7. They are historical rendering/recovery inputs, **not a beta.9 production
+candidate**. Beta.9 lacks `release/documentation-sources.json`; the legacy importer
+supports only the captured beta.7 SHA. Before activation, a focused source-import
+update must support and pin beta.9 and validate its routes/version catalog.
+Reconcile the existing backup's actual inventory and release receipts as well;
+never relabel a beta.7 snapshot or rebuild historical bytes to claim beta.9 proof.
+`maintenance prepare` rejects a backup without the reviewed production source.
+
+The remaining owner sequence is:
+
+1. Keep the Pulse writer disabled and confirm its old runs have drained. Verify
+   the existing saved snapshot with `maintenance.mjs verify`; no new capture is
+   requested. If it is not the supported snapshot format, reconcile its actual
+   bytes/metadata with that format before generating any approval.
+2. Complete the beta.9 import and receipt alignment above. Use
+   `maintenance.mjs prepare` with that verified existing snapshot to produce a
+   proposal. Review the exact receipt hashes and single-writer record, then merge
+   the separate activation configuration. Never fill these fields with examples.
+3. Register the reviewed preservation receipts using `maintenance.mjs register`,
+   then select a successful main-push Website checks artifact at the beta.9 source.
+   Use the existing CDN routing/CSP requirements in the canonical procedure.
+4. Manually dispatch Website delivery for landing and docs from that same
+   artifact. With no purge token, select `purge_mode: manual`. Flush the existing
+   CDN yourself, then verify each phase as described below.
+
+The deployment workflow reads origin `https://pulsecompute.io`, public base `/`
+and storage prefix `pulse` from committed configuration. Extra
+`PULSE_DOCUMENTATION_ORIGIN` / `PULSE_DOCUMENTATION_BASE_PATH` environment variables
+do not override these values. Normal delivery needs the existing storage bucket,
+region, endpoint and two named storage secrets in `website-production`.
+`FASTLY_DOCUMENTATION_SERVICE_ID` and `FASTLY_DOCUMENTATION_PURGE_TOKEN` are needed
+only for automatic purge; no backup-bucket credentials are needed for the normal
+retained-artifact/local-snapshot path. Do not paste credential values into issues
+or PRs. The manual protected workflow remains the only production delivery entry.
+
+## Manual purge and truthful completion
+
+Website delivery defaults to `purge_mode: automatic`: missing credentials,
+purge API errors and public verification failures remain errors. Choose
+`purge_mode: manual` explicitly to upload without purge credentials. Storage
+bytes and metadata are still read back and verified; all source, artifact,
+immutable-collision, npm, exact-release and active-response-policy gates remain.
+The report and Actions summary then say `storage: verified` and
+`freshness: pending-owner-flush`, with no public verification success claimed.
+A green manual-upload job alone is **not** evidence of fresh public content.
+
+After your manual flush (or cache expiry), dispatch Website delivery again with
+the **same artifact and phase**, set `verify_only: true`, and leave the recovery
+digest inputs empty for the normal path. This verifies the stored objects/receipt
+and public bytes, headers and routes without uploading or purging. A stale cache
+or genuine error fails the check. Only successful checks report freshness verified.
+Automatic failures after upload retain separate verified-storage and failed-purge
+or failed-freshness evidence in the delivery report.
+
+For an approved initial rollback using the existing saved snapshot:
+
+```bash
+node scripts/maintenance.mjs rollback --snapshot "$PULSE_SNAPSHOT_DIR" --confirm-writers-stopped true --purge-mode manual
+```
+
+Stop/drain website writes first and keep the old Pulse writer disabled. This
+restores only the approved original mutable bytes and reports freshness pending.
+After manually flushing, check those restored public bytes without any writes:
+
+```bash
+node scripts/maintenance.mjs verify-rollback --snapshot "$PULSE_SNAPSHOT_DIR"
+```
+
+`verify-rollback` checks the original mutable pages as well as historical routes;
+`maintenance.mjs public` remains the separate historical-preservation check.
+Neither verification action creates a backup or supplies deployment authority.
 
 Website presentation and deployment for [Pulse](https://github.com/pulse-compute/pulse).
 Product READMEs, documentation, generated references and operational procedures
@@ -89,7 +176,8 @@ manual protected delivery workflow with independent landing/docs phases. PR
 artifacts remain previews; main-push candidates bind the website commit, selected
 released Pulse source, build attempt, file hashes and storage metadata. Delivery
 uses retained bytes, scoped head/get/put, immutable collision checks, npm/exact
-docs gates, CDN purge and public verification. No historical tree is rebuilt.
+docs gates, and automatic purge/verification or explicit manual flush with
+separate read-only verification. No historical tree is rebuilt.
 
 The [WEB-05 operating procedure](https://github.com/pulse-compute/pulse/blob/ec17993433762b70ce1eee847533cc13d1539064/docs/internal/web05/README.md)
 owns environment handoff, CSP review, retry, rollback and WEB-06 preservation

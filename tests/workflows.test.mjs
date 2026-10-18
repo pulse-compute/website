@@ -38,4 +38,17 @@ test('recovery and staging use protected current-main tooling; public browser ha
   const production = JSON.parse(read('deployment.json'));
   if (production.cutover !== null) cutoverGate(production);
 });
+test('every delivery path forwards explicit purge and verification choices and reports pending freshness', () => {
+  const deploy = read('.github/workflows/website-deploy.yml');
+  assert.match(deploy, /purge_mode:[\s\S]*default: automatic[\s\S]*options: \[automatic, manual\]/);
+  assert.match(deploy, /verify_only:[\s\S]*type: boolean[\s\S]*default: false/);
+  const calls = deploy.split('\n').filter((line) => line.includes('node scripts/deliver.mjs'));
+  assert.equal(calls.length, 4);
+  for (const call of calls) {
+    assert.ok(call.includes('--purge-mode "$PURGE_MODE"'));
+    assert.ok(call.includes('--verify-only "$VERIFY_ONLY"'));
+  }
+  assert.match(deploy, /Public freshness: \$\{report\.freshness\?\.status/);
+  assert.ok(!deploy.includes('workflow_run:') && !deploy.includes('\n  push:'));
+});
 

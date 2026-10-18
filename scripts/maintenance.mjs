@@ -3,7 +3,7 @@ import { resolve, relative, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { json, readJson } from './artifact.mjs';
 import { capture, verifyRecovery, exactReceipts, registerExact, restore, verifySnapshotPublic } from './recovery.mjs';
-import { maintenanceAwsAdapter, validateConfig, cdn, verifyReleaseTag } from './delivery.mjs';
+import { maintenanceAwsAdapter, validateConfig, preparePurge, finishPublication, verifyReleaseTag } from './delivery.mjs';
 import { cutoverGate } from './cutover.mjs';
 
 const repo = fileURLToPath(new URL('../', import.meta.url));
@@ -26,8 +26,21 @@ export function prepareMaintenanceConfig({ config, recovery, reviewer, backupSav
       snapshotSha256: recovery.digest, sourceCommit: plan.sourceCommit, reviewedBy: reviewer.trim(), reviewedAt: now,
       backupSaved: true, downtimeAccepted: true,
       writer: { previous: 'pulse-compute/pulse', next: config.repository, oldDisabled: true, oldRunsDrained: true } } };
+  const source = config.productionSource;
+  if (!source || source.tag !== `v${source.releaseVersion}` || !/^[a-f0-9]{40}$/.test(source.commit || '')
+      || proposed.exactReleases[source.releaseVersion]?.sourceCommit !== source.commit) {
+    throw new Error('Saved snapshot does not preserve the reviewed production source; reconcile the existing backup and release receipts before activation');
+  }
   cutoverGate(proposed);
   return proposed;
+}
+export async function rollbackMaintenance({ recovery, config, mode = 'automatic', env = process.env,
+  adapterFactory = () => maintenanceAwsAdapter('rollback', config, env),
+  publicCheck = () => verifySnapshotPublic(recovery, config), fetcher = fetch, retryOptions }) {
+  const purge = preparePurge(config, mode, env, fetcher);
+  const report = await restore({ root: recovery.root, approvedDigest: recovery.digest, config,
+    adapter: adapterFactory(), mutableOnly: true, productionRollback: true, retryOptions });
+  return finishPublication(report, { mode, purge, publicCheck, retryOptions });
 }
 export async function main(args = process.argv.slice(2), env = process.env) {
   const [action, ...rest] = args, options = {};
@@ -36,10 +49,11 @@ export async function main(args = process.argv.slice(2), env = process.env) {
     verify: ['--snapshot', '--digest'],
     prepare: ['--snapshot', '--digest', '--reviewer', '--backup-saved', '--accept-downtime', '--confirm-writers-stopped', '--output'],
     register: ['--snapshot', '--confirm-writers-stopped'],
-    rollback: ['--snapshot', '--confirm-writers-stopped'],
+    rollback: ['--snapshot', '--confirm-writers-stopped', '--purge-mode'],
+    'verify-rollback': ['--snapshot'],
     public: ['--snapshot'],
   };
-  if (!allowed[action]) throw new Error('Use capture, verify, prepare, register, rollback or public');
+  if (!allowed[action]) throw new Error('Use capture, verify, prepare, register, rollback, verify-rollback or public');
   for (let i = 0; i < rest.length; i += 2) {
     if (!allowed[action].includes(rest[i]) || !rest[i + 1] || options[rest[i]]) throw new Error('Invalid maintenance arguments');
     options[rest[i]] = rest[i + 1];
@@ -66,6 +80,8 @@ export async function main(args = process.argv.slice(2), env = process.env) {
     writeFileSync(output, json(proposed), { flag: 'wx' });
     return { proposal: output, sha256: recovery.digest, next: 'Review and merge this configuration before registration and delivery' };
   }
+  if (action === 'verify-rollback') return { recoverySha256: recovery.digest, storage: { status: 'not-checked' },
+    freshness: { status: 'verified' }, publicReport: await verifySnapshotPublic(recovery, config) };
   if (action === 'public') return verifySnapshotPublic(recovery, config, undefined, undefined, true);
   if (recovery.manifest.provenance !== 'operator-storage-capture' || config.cutover.schemaVersion !== 'pulse.website-cutover.v2') throw new Error('Maintenance operation needs the reviewed operator snapshot');
   const receipts = exactReceipts(recovery);
@@ -75,17 +91,12 @@ export async function main(args = process.argv.slice(2), env = process.env) {
   })) throw new Error('Snapshot receipts differ from reviewed configuration');
   // Rollback needs no npm/tag/CI service: the original bytes are authenticated
   // by the committed snapshot digest, including their original response metadata.
-  const purge = action === 'rollback' ? cdn(config, env) : null;
-  const adapter = maintenanceAwsAdapter(action, config, env);
   if (action === 'register') {
-    return registerExact({ root, approvedDigest: digest, config, adapter });
+    return registerExact({ root, approvedDigest: digest, config, adapter: maintenanceAwsAdapter(action, config, env) });
   }
-  const report = await restore({ root, approvedDigest: digest, config, adapter, mutableOnly: true, productionRollback: true });
-  await purge();
-  report.publicReport = await verifySnapshotPublic(recovery, config);
-  return report;
+  return rollbackMaintenance({ recovery, config, mode: options['--purge-mode'], env });
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try { console.log(JSON.stringify(await main(), null, 2)); }
-  catch (error) { console.error(error.message); process.exitCode = 1; }
+  catch (error) { if (error.deliveryReport) console.log(JSON.stringify(error.deliveryReport, null, 2)); console.error(error.message); process.exitCode = 1; }
 }

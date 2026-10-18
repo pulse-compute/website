@@ -232,6 +232,52 @@ export function selection(candidate, phase) {
   const rank = (entry) => entry.cacheClass === 'immutable' ? 0 : entry.path === (phase === 'landing' ? 'index.html' : 'latest/index.html') ? 2 : 1;
   return candidate.manifest.objects.filter((entry) => entry.phases.includes(phase)).sort((a, b) => rank(a) - rank(b) || a.path.localeCompare(b.path));
 }
+// The render lock may still be a historical proof. Production selection is
+// separately reviewed, so enabling the writer cannot publish that old proof.
+export function productionSourceGate(candidate, config) {
+  if (config.environment !== 'website-production') return;
+  const expected = config.productionSource, source = candidate.manifest.source;
+  if (!expected || !/^[a-f0-9]{40}$/.test(expected.commit || '')
+      || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(expected.releaseVersion || '')
+      || expected.tag !== `v${expected.releaseVersion}`) throw new Error('Reviewed production source identity required');
+  if (['commit', 'tag', 'releaseVersion'].some((key) => source[key] !== expected[key])) {
+    throw new Error(`Artifact source differs from reviewed production source ${expected.tag}; update the source import and checks before delivery`);
+  }
+}
+export function purgeMode(value = 'automatic') {
+  if (!['automatic', 'manual'].includes(value)) throw new Error('Purge mode must be automatic or manual');
+  return value;
+}
+export function preparePurge(config, mode = 'automatic', env = process.env, fetcher = fetch) {
+  validateConfig(config);
+  return purgeMode(mode) === 'manual' ? null : cdn(config, env, fetcher);
+}
+// Called only after storage read-back succeeds. Manual mode deliberately does
+// not probe stale CDN bytes or represent an operator flush as already done.
+export async function finishPublication(report, { mode = 'automatic', purge, publicCheck, retryOptions } = {}) {
+  purgeMode(mode);
+  report.storage = { status: 'verified' };
+  report.purge = { mode, status: mode === 'manual' ? 'pending-owner-flush' : 'not-requested' };
+  report.freshness = { status: mode === 'manual' ? 'pending-owner-flush' : 'not-checked' };
+  report.publicReport = null;
+  if (mode === 'manual') return report;
+  try {
+    if (purge) {
+      report.purge.status = 'failed';
+      await retry(purge, retryOptions);
+      report.purge.status = 'completed';
+    }
+    if (publicCheck) {
+      report.freshness.status = 'failed';
+      report.publicReport = await publicCheck();
+      report.freshness.status = 'verified';
+    }
+    return report;
+  } catch (error) {
+    error.deliveryReport = report;
+    throw error;
+  }
+}
 export function cdn(config, env = process.env, fetcher = fetch) {
   validateConfig(config);
   if (!/^[A-Za-z0-9]{10,64}$/.test(env.FASTLY_DOCUMENTATION_SERVICE_ID || '') || !env.FASTLY_DOCUMENTATION_PURGE_TOKEN) throw new Error('Missing/invalid named Fastly purge authority');
@@ -298,8 +344,9 @@ export async function verifyPublic(candidate, config, phase, fetcher = fetch, re
   }
   return { checked: paths.length, phase, artifactSha256: candidate.digest };
 }
-export async function deliver({ artifact, config, adapter, phase, npm = verifyNpm, tag = verifyReleaseTag, purge, publicCheck, retryOptions }) {
+export async function deliver({ artifact, config, adapter, phase, npm = verifyNpm, tag = verifyReleaseTag, purge, publicCheck, retryOptions, mode = 'automatic', verifyOnly = false }) {
   validateConfig(config); const candidate = verifyArtifact(artifact), selected = selection(candidate, phase);
+  productionSourceGate(candidate, config); purgeMode(mode);
   if (!selected.length) throw new Error('Empty deployment selection');
   // All gates precede writes. Exact trees and legacy receipts are read-only.
   if (phase === 'docs') await tag(candidate);
@@ -311,6 +358,12 @@ export async function deliver({ artifact, config, adapter, phase, npm = verifyNp
   const receiptBody = json({ schemaVersion: 'pulse.website-delivery.v1', artifactSha256: candidate.digest, websiteCommit: candidate.manifest.website.commit,
     sourceCommit: candidate.manifest.source.commit, releaseVersion: candidate.manifest.source.releaseVersion, phase, objects: selected, exact: exact ? { receiptPath: exact.receiptPath, receiptSha256: exact.receiptSha256 } : null });
   Object.assign(receipts, { bytes: receiptBody.length, sha256: hash(receiptBody) });
+  const report = { schemaVersion: 'pulse.website-delivery-result.v1', artifactSha256: candidate.digest, phase, objectCount: selected.length, npmReport, verifyOnly };
+  if (verifyOnly) {
+    if (!publicCheck) throw new Error('Verification-only requires public checks');
+    for (const entry of [...selected, receipts]) if (!matches(await retry(() => adapter.read(key(entry)), retryOptions), entry)) throw new Error(`Stored delivery differs: ${entry.path}`);
+    return finishPublication(report, { publicCheck: () => publicCheck(candidate, exact), retryOptions });
+  }
   const immutable = [...selected.filter((entry) => entry.cacheClass === 'immutable'), receipts];
   // Detect every immutable byte OR metadata collision before any mutable write.
   for (const entry of immutable) {
@@ -327,8 +380,6 @@ export async function deliver({ artifact, config, adapter, phase, npm = verifyNp
     }, retryOptions);
   }
   for (const entry of [...selected, receipts]) if (!matches(await retry(() => adapter.read(key(entry)), retryOptions), entry)) throw new Error(`Final storage verification failed: ${entry.path}`);
-  if (purge) await retry(purge, retryOptions);
-  const publicReport = publicCheck ? await publicCheck(candidate, exact) : null;
-  return { schemaVersion: 'pulse.website-delivery-result.v1', artifactSha256: candidate.digest, phase, objectCount: selected.length, npmReport, publicReport };
+  return finishPublication(report, { mode, purge, publicCheck: publicCheck && (() => publicCheck(candidate, exact)), retryOptions });
 }
 
