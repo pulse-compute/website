@@ -167,7 +167,7 @@ that separate cache, or supply `PULSE_SOURCE_DIR` at the locked SHA.
 ## Full landing
 
 WEB-03 implements the v5 landing with responsive report screenshots, an on-demand
-sandboxed ARC report, a labeled Compare concept, explicit profile choices and a
+sandboxed ARC report, a labeled Compare sample, explicit profile choices and a
 release-bound CLI command. The handler comes from the selected Hello JSON source;
 ARC/Compare figures remain illustrative. Screenshots and report assets have
 content-derived filenames and provenance metadata; the page embeds no large
