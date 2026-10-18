@@ -81,6 +81,7 @@ try {
       await page.screenshot({ path: `${directory}/docs-web04-${width}.png`, fullPage: true });
     }
     assert.deepEqual(errors, [], 'browser errors');
+    assert.deepEqual(context.cspViolations, [], 'CSP violations, including Pagefind Wasm search');
     await context.close(); await browser.close();
   }
   const noJs = await session({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false, colorScheme: 'light' });

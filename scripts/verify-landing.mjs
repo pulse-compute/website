@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { assertExternalHtml } from './external-assets.mjs';
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,8 +58,10 @@ const report = demos.assets.find((asset) => asset.role === 'arc-report');
 assert.equal(attribute(frame, 'data-src'), report.path);
 const reportHtml = readFileSync(resolve(root, 'public', '.' + report.path), 'utf8');
 const bridge = readFileSync(resolve(root, 'src/scripts/report-escape.js'), 'utf8');
-assert.ok(reportHtml.includes(`<script>${bridge}</script>`), 'Stale sandbox bridge');
-assert.ok(reportHtml.includes(`'sha256-${Buffer.from(sha256(bridge), 'hex').toString('base64')}'`), 'Bridge CSP hash missing');
+assertExternalHtml(reportHtml);
+const bridgePath = `/_astro/inline-${sha256(bridge)}.js`;
+assert.ok(reportHtml.includes(`src="${bridgePath}"`), 'Stale sandbox bridge');
+assert.equal(readFileSync(resolve(root, 'dist', '.' + bridgePath), 'utf8'), bridge);
 assert.equal(sha256(/<script id="pulse-report-data"[^>]*>(.*?)<\/script>/s.exec(reportHtml)[1]), report.dataSha256, 'Fixture data changed');
 const originalReport = readFileSync(resolve(root, 'tests/fixtures/demo/arc-report-769a1e5d7f92.html'), 'utf8');
 assert.equal(/<script id="pulse-report-data"[^>]*>(.*?)<\/script>/s.exec(reportHtml)[1],

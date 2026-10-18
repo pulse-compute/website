@@ -1,84 +1,64 @@
-# Supplied service snippets — draft proposal for issue #19
+# Stable website response policy — human-reviewed activation
 
-**Not activation-ready for current main.** The delivery CSP now uses Nathan's
-previously supplied JSON, not invented hashes or placeholders. The remaining
-known gap is the landing controller introduced by PR22; passing repository CI
-is not activation approval.
+New website pages load executable JavaScript and stylesheet blocks from
+same-origin, content-addressed assets. `scripts/response-policy.mjs` emits a
+stable policy: new code or report data changes do not add hashes to VCL.
+`legacy-inline-hashes.json` is a fixed compatibility allowance for previously
+reviewed website pages, reports and Pulse archives. It records its source
+identities; it is not a claim about the currently deployed policy. The original
+owner-supplied JSON remains unchanged as historical evidence.
 
-Nathan supplied the four lifecycle snippets on 2026-10-18. The `.vcl` files
-preserve `F_bucket`, `/pulse`, `Pulse-Documentation` markers, redirects,
-restart/404 handling, cache behavior and other response headers. Only delivery
-CSP selection changes. No credentials were present and no redaction was needed.
-`vcl_miss` is intentionally omitted as the owner's bucket-fetch pass-through;
-origin signing is not replaced.
+## One-time operator change
 
-HTML paths under `/demos/`, including nested paths, select the demo policy using
-`Pulse-Documentation-Public-Path ~ {"^/demos/[^?#]+\.html\z"}` inside the
-existing `Pulse-Documentation == "1"` guard. The header is captured from
-`req.url.path` before origin rewriting, so query strings do not affect selection.
-The match is case-sensitive and anchored: other directories, non-HTML assets,
-and suffixes such as `.html.js` do not match. This wildcard changes policy
-selection only; script/style hash allowlists remain unchanged. A marked 404 or response other than
-200/304 uses the root policy. Conditional 304 retains the demo policy so
-revalidation cannot replace cached iframe permissions with root
-`frame-ancestors 'none'`. See [issue #19](https://github.com/pulse-compute/website/issues/19)
-for the request trace and reproduction.
+After reviewing the PR and retained artifact, replace the two CSP assignments
+in the service's `vcl_deliver` with the corresponding assignments in
+`vcl_deliver.vcl`. They match the artifact's exported `response-policy.json`.
+Validate the complete service without activation, then use the existing human
+activation procedure. This repository does not activate or dispatch anything.
 
-`routing.vcl` and `response-policy.vcl` are older generic review templates,
-not this supplied lifecycle. Do not combine their different markers with these
-four service-specific snippets.
+Keep the existing outer `Pulse-Documentation == "1"` guard, original-path
+header, 200/304 checks, 404 exclusion and all other headers. The anchored
+`Pulse-Documentation-Public-Path ~ {"^/demos/[^?#]+\.html\z"}` selects the demo
+policy for HTML paths under `/demos/`, including nested paths; the header is
+captured from `req.url.path`, so query strings do not affect selection.
+Root pages retain `frame-ancestors 'none'`; demos retain `'self'`.
 
-## Recovered policy and exact coverage gap
+The policy allows scripts from `'self'`, never script `'unsafe-inline'` or
+`'unsafe-eval'`. `'wasm-unsafe-eval'` remains for Pagefind search. The existing
+`style-src-attr 'unsafe-inline'` remains for Starlight styling and report charts;
+it does not authorize inline script execution. The web report also has a
+compatible restrictive meta CSP with same-origin scripts/styles and no network
+connections. Its sandbox remains `allow-scripts allow-downloads`.
 
-`response-policy.owner-2026-10-18.json` preserves the complete JSON Nathan pasted
-at 15:39 UTC on 2026-10-18, recovered from the conversation. It contains 15 script
-hashes and two style hashes. The delivery assignments use those exact values.
-The JSON itself has no artifact identity metadata; do not assign it a guessed
-production digest.
+## Build and compatibility contract
 
-The policy covers the historical report scripts/styles and the earlier landing
-controller hash `OT9C0F92uncTbJ6lsi1na+W2/Wj4Nn5G1Bsb+TgJ8QE=`. It matches the
-locally retained policy for the source tree merged as
-`020511a0c7795c998f0cb10fae211777aeed26dd`. Owner delivery run `39152615926`
-selected that commit's artifact `12145772044` from checks `39152346173`; no
-newer landing delivery was visible when this proposal was prepared.
+- Astro auto-inlining is disabled. The build extracts explicit Starlight scripts
+  and styles with source-range edits, preserving classic script order, module
+  semantics and inert JSON bytes. Unexpected executable inline content fails
+  validation. New pages are browser-tested without any legacy hash allowance.
+- Report assets are extracted before naming the report HTML. Changing its bytes
+  yields a new `/demos/arc-report-<hash>.html`; existing published names are never
+  overwritten. Removing an old local fixture does not delete origin objects.
+- Published exact-version trees, including beta.9, keep their receipt-bound bytes
+  and dependencies. The existing delivery path verifies and preserves those
+  objects rather than substituting the newly built candidate snapshot. New
+  first-publication snapshots keep all dependencies version-local.
+- The fixed compatibility hashes retain the prior supplied policy plus the
+  previously reviewed controller and Chat App viewer hashes. The retained Pulse
+  archive scan introduced no additional tokens. Do not regenerate this file
+  from routine website builds or remove old allowances during a presentation
+  update. Any future compatibility change is a separate reviewed decision.
+- Ordinary changes continue exporting `response-policy.json` and its delivery
+  provenance. No changes to the upload/public-readiness separation: storage can
+  verify while public freshness/CSP readiness remains pending or failed.
 
-PR22 added the tab-enhancement marker to the inline controller. Its local
-artifact has hash `gh0kswforrwGLTpvae+WRB2Z+DFONEK0OonMF8aoqLQ=`, absent from
-the supplied JSON. PR22 is now main commit
-`39ba7ae4f1c238262e139710183bd0baaa09f90f`, with successful checks run
-`39154830788`. The new hash is **diagnostic local evidence only**: it has not
-been added to the owner-supplied policy or represented as production evidence.
-There is no need to resend the old JSON. PR25 also changes the report script
-bytes; its retained artifact policy must cover that new viewer hash. The
-directory wildcard does not resolve either allowlist gap.
+`vcl_recv`, `vcl_fetch` and `vcl_error` remain byte-identical to the supplied
+snippets. They preserve `F_bucket`, `/pulse`, redirects, restarts and cache
+behavior. `vcl_miss` remains the owner's bucket-fetch pass-through. The older
+`routing.vcl` and `response-policy.vcl` templates use different markers and
+must not be combined with the supplied service snippets.
 
-To finish, supply/access the retained `response-policy.json` from that newer
-main build (or the exact subsequent landing candidate being selected), with its
-run/attempt, artifact ID and digest. Retain the already supplied older policy
-when checking rollback coverage; do not replace it with a local rebuild. Confirm
-the approved rollback selection and CSP header-size budget. The existing
-`scripts/cdn-plan.mjs` verifies retained artifacts and combines their root/demo
-policies with one `--artifact <directory>` per candidate,
-`--header-budget <bytes>` and `--output <review-plan.json>`.
-
-## Validation before readiness
-
-Run `node --test tests/fastly-snippets.test.mjs` and `npm test`. These check
-source preservation, exact supplied policy use and immutable demo hash coverage;
-they do not compile or execute VCL. After reviewing the retained policy union,
-update the two delivery assignments and their policy source together. Preserve
-hash allowlists and the root/demo frame-ancestors split; do not add script
-unsafe-inline or unsafe-eval.
-
-Validate the filled VCL in the complete service without activation and exercise
-root/demo/404/304 policy selection, standalone filtering, iframe loading,
-landing controls and highlighting under the reviewed policy. Merge and activation
-remain human-owned. Public GET/HEAD/browser checks after an independently
-authorized activation/cache refresh must establish actual freshness and CSP.
-The fetch cache regex's prerelease/hashed-asset mismatch remains a separate,
-unchanged finding.
-
-Canonical operational guidance remains in Pulse:
-[WEB-05](https://github.com/pulse-compute/pulse/blob/ec17993433762b70ce1eee847533cc13d1539064/docs/internal/web05/README.md)
-and [WEB-06](https://github.com/pulse-compute/pulse/blob/98dfe6234d426620669e0259c94bda49efb3b400/docs/internal/web06/README.md).
+Tests cover source preservation, policy identity, path boundaries, current-page
+CSP, report downloads, navigation/theme/search, exact snapshots and published
+receipt preservation. Repository tests do not compile Fastly VCL or establish
+live freshness. Merge, activation, deployment and purge remain human-owned.

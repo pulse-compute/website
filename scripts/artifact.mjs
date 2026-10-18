@@ -48,6 +48,9 @@ export function exactObject(path, bytes, tag) {
   return { path, bytes: bytes.length, sha256: hash(bytes), contentType: contentType(path), cacheControl: cache.immutable };
 }
 export async function seal({ root, output, source, production = false, build = null }) {
+  // Delivery imports verifyArtifact without installing build dependencies.
+  const { assertExternalHtml } = await import('./external-assets.mjs');
+  const { responsePolicy } = await import('./response-policy.mjs');
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
   if (git('status', '--porcelain', '--untracked-files=normal')) throw new Error('Seal requires a clean website checkout');
   const lockBytes = readFileSync(join(root, 'source-lock.json')), lock = JSON.parse(lockBytes);
@@ -87,14 +90,10 @@ export async function seal({ root, output, source, production = false, build = n
   const { buildExactSnapshot } = await import('./exact-snapshot.mjs');
   buildExactSnapshot({ root, output: join(output, 'exact'), tag: lock.tag, releaseBytes, websiteCommit: git('rev-parse', 'HEAD'), sourceCommit: lock.commit, files, json });
   const exactObjects = files(join(output, 'exact')).map(path => exactObject(path, readFileSync(join(output, 'exact', path)), lock.tag));
-  const scripts = new Set(), styles = new Set();
-  for (const path of files(output).filter((path) => path.endsWith('.html'))) {
-    const html = readFileSync(join(output, path), 'utf8');
-    for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) if (!/\bsrc\s*=/.test(match[1]) && match[2]) scripts.add(`'sha256-${createHash('sha256').update(match[2]).digest('base64')}'`);
-    for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) styles.add(`'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`);
+  for (const path of files(output).filter(path => path.endsWith('.html'))) {
+    assertExternalHtml(readFileSync(join(output, path), 'utf8'));
   }
-  const csp = `default-src 'self'; img-src 'self' data:; script-src 'self' 'wasm-unsafe-eval' ${[...scripts].sort().join(' ')}; style-src 'self' ${[...styles].sort().join(' ')}; style-src-attr 'unsafe-inline'; connect-src 'self'; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'`;
-  put('response-policy.json', json({ schemaVersion: 'pulse.website-response-policy.v1', contentSecurityPolicy: csp, demoContentSecurityPolicy: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") }));
+  put('response-policy.json', json(responsePolicy()));
   const inputs = ['source-lock.json', 'package-lock.json', 'deployment.json'].map((path) => ({ path, sha256: hash(readFileSync(join(root, path))) }));
   const entries = files(join(output, 'site')).map((path) => object(path, readFileSync(join(output, 'site', path))));
   const evidence = ['source-lock.json', 'import-manifest.json', 'release-manifest.json', 'response-policy.json', 'package-facts.json'].map((path) => ({ path, sha256: hash(readFileSync(join(output, path))) }));
