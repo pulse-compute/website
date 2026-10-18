@@ -5,7 +5,7 @@ import { tmpdir, devNull } from 'node:os';
 import { createHash } from 'node:crypto';
 import { cutoverGate } from './cutover.mjs';
 import { originExactProof } from './owner-handoff.mjs';
-import { hash, json, safePath, cache, verifyArtifact, readJson } from './artifact.mjs';
+import { hash, json, safePath, cache, verifyArtifact, readJson, files } from './artifact.mjs';
 export function validateConfig(config) {
   if (config.schemaVersion !== 'pulse.website-deployment.v1' || config.repository !== 'pulse-compute/website'
       || config.basePath !== '/' || config.checksWorkflow !== '.github/workflows/checks.yml'
@@ -40,6 +40,11 @@ export function filesystemAdapter(root) {
   const path = (key) => join(root, 'objects', safePath(key));
   const meta = (key) => join(root, 'metadata', safePath(key) + '.json');
   return {
+    async listExact(tag) {
+      if (!/^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(tag)) throw new Error('Invalid exact prefix');
+      const directory = join(root, 'objects');
+      return existsSync(directory) ? files(directory).filter(p => p.startsWith(`pulse/${tag}/`)).map(p => p.slice(6)) : [];
+    },
     async read(key) {
       if (!existsSync(path(key))) return null;
       if (!existsSync(meta(key))) throw new Error(`Storage metadata missing: ${key}`);
@@ -114,6 +119,22 @@ function storageAdapter(prefix, env, run, readOnly = false, allowList = false) {
   if (!/aws-cli\/2\./.test(command(['--version']))) throw new Error('AWS CLI v2 required');
   const scoped = (key) => { safePath(key); if (!key.startsWith(`${prefix}/`)) throw new Error('Object outside scoped prefix'); return key; };
   return {
+    async listExact(tag) {
+      if (!/^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(tag)) throw new Error('Invalid exact prefix');
+      const requested = `${prefix}/${tag}/`, keys = [], seen = new Set(); let token;
+      do {
+        const page = JSON.parse(command(['s3api', 'list-objects-v2', ...options.args, '--prefix', requested, '--no-paginate', '--output', 'json', ...(token ? ['--continuation-token', token] : [])]));
+        for (const item of page.Contents || []) {
+          scoped(item.Key); if (!item.Key.startsWith(requested)) throw new Error('Object outside exact prefix');
+          keys.push(item.Key.slice(prefix.length + 1));
+        }
+        token = page.IsTruncated ? page.NextContinuationToken : null;
+        if (page.IsTruncated && (!token || seen.has(token))) throw new Error('Invalid storage pagination');
+        seen.add(token);
+      } while (token);
+      if (new Set(keys).size !== keys.length) throw new Error('Duplicate storage keys');
+      return keys.sort();
+    },
     ...(allowList ? { async list() {
       const keys = []; let token; const seen = new Set();
       do {
@@ -355,7 +376,7 @@ export async function deliver({ artifact, config, adapter, phase, npm = verifyNp
   validateConfig(config); const candidate = verifyArtifact(artifact), selected = selection(candidate, phase);
   productionSourceGate(candidate, config); purgeMode(mode);
   if (!selected.length) throw new Error('Empty deployment selection');
-  // All gates precede writes. Exact trees and legacy receipts are read-only.
+  // All gates and collision checks precede writes. Published exact trees remain read-only.
   if (phase === 'docs') await tag(candidate);
   const exact = phase === 'docs' ? await exactProof(candidate, config, adapter) : null;
   const npmReport = phase === 'docs' ? await npm(candidate) : null;
@@ -367,26 +388,29 @@ export async function deliver({ artifact, config, adapter, phase, npm = verifyNp
   Object.assign(receipts, { bytes: receiptBody.length, sha256: hash(receiptBody) });
   const report = { schemaVersion: 'pulse.website-delivery-result.v1', artifactSha256: candidate.digest, phase, objectCount: selected.length, npmReport, verifyOnly };
   if (verifyOnly) {
+    if (exact?.pending) throw new Error('Exact release has not been published; verification cannot write');
     if (!publicCheck) throw new Error('Verification-only requires public checks');
     for (const entry of [...selected, receipts]) if (!matches(await retry(() => adapter.read(key(entry)), retryOptions), entry)) throw new Error(`Stored delivery differs: ${entry.path}`);
     return finishPublication(report, { publicCheck: () => publicCheck(candidate, exact), retryOptions });
   }
-  const immutable = [...selected.filter((entry) => entry.cacheClass === 'immutable'), receipts];
+  const firstPublication = exact?.pending ? [...exact.objects, exact.pending.entry].map(e => ({ ...e, cacheClass: 'immutable' })) : [];
+  const immutable = [...firstPublication, ...selected.filter((entry) => entry.cacheClass === 'immutable'), receipts];
   // Detect every immutable byte OR metadata collision before any mutable write.
   for (const entry of immutable) {
     const stored = await retry(() => adapter.read(key(entry)), retryOptions);
     if (stored && !matches(stored, entry)) throw new Error(`Immutable collision: ${entry.path}`);
   }
-  for (const entry of [...selected, receipts]) {
-    const body = entry === receipts ? receiptBody : readFileSync(join(artifact, 'site', entry.path));
+  for (const entry of [...firstPublication, ...selected, receipts]) {
+    const body = entry === receipts ? receiptBody : entry.path === exact?.pending?.entry.path ? exact.pending.body
+      : readFileSync(join(artifact, firstPublication.includes(entry) ? 'exact' : 'site', entry.path));
     await retry(async () => {
       const stored = await adapter.read(key(entry));
-      if (entry.cacheClass === 'immutable' && stored && !matches(stored, entry)) throw new Error(`Immutable collision: ${entry.path}`);
+      if ((entry.cacheClass === 'immutable' || entry === receipts) && stored && !matches(stored, entry)) throw new Error(`Immutable collision: ${entry.path}`);
       if (!matches(stored, entry)) await adapter.put(key(entry), body, entry);
       if (!matches(await adapter.read(key(entry)), entry)) throw new Error(`Storage verification failed: ${entry.path}`);
     }, retryOptions);
   }
-  for (const entry of [...selected, receipts]) if (!matches(await retry(() => adapter.read(key(entry)), retryOptions), entry)) throw new Error(`Final storage verification failed: ${entry.path}`);
+  for (const entry of [...firstPublication, ...selected, receipts]) if (!matches(await retry(() => adapter.read(key(entry)), retryOptions), entry)) throw new Error(`Final storage verification failed: ${entry.path}`);
   // Upload success describes storage only. Live CSP/bytes are checked by the
   // explicit verify-only path, even when automatic purge was requested.
   return finishPublication(report, { mode, purge, retryOptions });

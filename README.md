@@ -21,12 +21,22 @@ writes and never runs automatically on merge.
 
 The reviewed source is **Pulse beta.9**, tag `v1.0.0-beta.9`, commit
 `fda16de1b3520c65cc62574878727e753ade850c`. Both phases reject other sources.
-Docs delivery reads the existing `deployments/v1.0.0-beta.9.json` receipt from
-origin, checks its source and inventory digest, and verifies every listed exact
-object's bytes and immutable cache policy before writing. It records the receipt
-hash actually observed. It does not generate preservation receipts, overwrite
-exact-version trees or claim that a CDN probe proves a complete backup.
-Missing or inconsistent origin evidence fails before docs writes.
+Docs delivery preserves an existing release through its original Pulse receipt or
+website first-publication receipt, verifying every listed object's bytes and
+immutable metadata before moving docs. When neither receipt exists, it requires
+a newly checked artifact containing an exact-version snapshot, lists only that
+version's storage prefix, and rejects extra keys or conflicting bytes/metadata
+before any writes. Identical partial uploads can resume. It writes the exact
+snapshot and a new `deployments/website-exact/v<version>.json` receipt before
+moving docs, then verifies storage. It never invents a historical Pulse receipt.
+
+The beta.9 artifact used by the earlier landing upload predates exact snapshots
+and cannot perform first publication. After human review and merge, select a
+successful main-push artifact from this fix for docs delivery. No extra owner
+input selects the path: storage receipts determine preservation versus first
+publication. A scoped `ListBucket` read for the selected exact prefix is required
+only for first publication; denied listing fails before writes. Verification-only
+never creates an absent release. Existing legacy receipts remain read-only.
 
 The live site could not be inspected from this environment (proxy 403 and direct
 DNS failure). CDN observations, even when available, cannot establish all origin
@@ -115,7 +125,7 @@ Markdown mirror. The importer selects all 82 beta.9 pages and seven assets,
 records Git/blob/hash provenance, resolves source-relative links, retains legacy
 anchors and supports explicitly labeled unreleased previews at `/preview/`.
 The released source lock is beta.9. Generated content and source caches stay
-ignored; no published exact-version tree is rebuilt.
+ignored; new exact snapshots are sealed for first publication only; published trees are never replaced.
 
 The [WEB-02 source import procedure and evidence](https://github.com/pulse-compute/pulse/blob/12b6f70dc6dbbbdb1dfd2b7503716d7d98b1c66c/docs/internal/web02/README.md)
 remain authoritative in Pulse ([companion PR #255](https://github.com/pulse-compute/pulse/pull/255)).
@@ -181,8 +191,9 @@ owns baseline selection, version-catalog maintenance, retirement decisions and
 validation ([companion PR #257](https://github.com/pulse-compute/pulse/pull/257)).
 Run `npm run verify:docs` with the retained beta.9 baseline and
 `npm run test:docs` for full search-corpus and responsive/keyboard/theme/no-JS checks.
-`npm run build` clears disposable output before rendering; it never copies
-historical version trees into the new artifact.
+`npm run build` clears disposable output before rendering. Artifact sealing creates
+a version-local snapshot of the selected docs, assets and search for first publication;
+it never rebuilds historical archives. Checks exercise its search and navigation under CSP.
 
 ## Checks and retained delivery artifacts
 

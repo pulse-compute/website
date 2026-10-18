@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-const output = fileURLToPath(new URL('../dist/', import.meta.url));
+const output = process.env.PULSE_BROWSER_OUTPUT ? resolve(process.env.PULSE_BROWSER_OUTPUT) + '/' : fileURLToPath(new URL('../dist/', import.meta.url));
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm' };
 export async function createBrowserContext(options) {
   const browser = await chromium.launch({

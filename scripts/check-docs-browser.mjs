@@ -7,7 +7,8 @@ const root = new URL('../', import.meta.url);
 const receipt = JSON.parse(readFileSync(new URL('.pulse-content/import-manifest.json', root)));
 const catalog = JSON.parse(readFileSync(new URL('src/data/version-links.json', root)));
 const policy = JSON.parse(readFileSync(new URL('src/data/retired-anchors.json', root)));
-const prefix = `/${receipt.prefix}/`;
+const exact = process.env.PULSE_EXACT_SNAPSHOT === '1';
+const prefix = `/${exact ? receipt.tag : receipt.prefix}/`;
 let browser;
 const session = async (options) => { const result = await createBrowserContext(options); browser = result.browser; return result.context; };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -67,11 +68,11 @@ try {
     assert.equal(await searchButton.evaluate((node) => document.activeElement === node), true, 'search close restores launcher focus');
     // Enumerate actual Pagefind output, not just the importer's visibility flags.
     if (width === 1440) {
-      const indexed = await page.evaluate(async () => {
-        const pagefind = await import('/pagefind/pagefind.js');
+      const indexed = await page.evaluate(async (searchPath) => {
+        const pagefind = await import(searchPath);
         const all = await pagefind.search(null);
         return Promise.all(all.results.map(async (result) => (await result.data()).url));
-      });
+      }, exact ? `${prefix}pagefind/pagefind.js` : '/pagefind/pagefind.js');
       assert.deepEqual(indexed.sort(), receipt.pages.filter((page) => !page.hiddenInSearch).map((page) => prefix + page.route).sort(), 'actual search corpus must exactly equal visible selected-source pages');
     }
     if (process.env.PULSE_SCREENSHOTS === '1') {
