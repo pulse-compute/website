@@ -45,6 +45,22 @@ try {
     page.on('request', (request) => requests.push(new URL(request.url()).pathname));
     await page.goto('https://proof.invalid/');
     await page.getByRole('tab', { name: 'Report', exact: true }).waitFor();
+    if (width < 900) {
+      const docs = page.locator('.mobile-docs'), github = page.locator('.nav-github');
+      for (const link of [docs, github]) {
+        assert.ok(await link.isVisible(), 'mobile header link visible');
+        const box = await link.boundingBox();
+        assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, 'mobile link tap target fits');
+        await link.focus(); assert.ok(await link.evaluate(node => document.activeElement === node), 'mobile link keyboard focus');
+      }
+      await docs.focus(); await page.keyboard.press('Tab');
+      assert.ok(await github.evaluate(node => document.activeElement === node), 'Tab moves from mobile Docs to GitHub');
+      assert.equal(await github.getAttribute('href'), 'https://github.com/pulse-compute/pulse');
+      await docs.press('Enter'); assert.equal(new URL(page.url()).pathname, `/${landing.prefix}/getting-started/`);
+      await page.goto('https://proof.invalid/');
+      await page.locator('.mobile-docs').click(); assert.equal(new URL(page.url()).pathname, `/${landing.prefix}/getting-started/`);
+      await page.goto('https://proof.invalid/');
+    }
     assert.ok(!requests.includes(report), 'interactive report must not load on initial navigation');
     assert.equal(await page.locator('#report-frame').getAttribute('src'), null);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}: horizontal overflow`);
@@ -157,6 +173,8 @@ try {
   const page = await noJs.newPage(); const requests = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
   await page.goto('https://proof.invalid/');
+  assert.ok(await page.locator('.mobile-docs').isVisible());
+  assert.ok(await page.locator('.nav-github').isVisible());
   for (const id of ['report-stage', 'compare-stage', 'development', 'get-started']) assert.ok(await page.locator('#' + id).isVisible(), `${id}: no-JS reading`);
   await page.locator('#tab-compare').click();
   assert.equal(new URL(page.url()).hash, '#compare-stage');

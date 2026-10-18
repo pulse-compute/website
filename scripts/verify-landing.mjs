@@ -24,6 +24,7 @@ assert.deepEqual(findAll(byId('hero-heading'), node => node.tagName === 'span').
 const primary = findAll(document, node => attribute(node, 'aria-label') === 'Primary')[0];
 assert.ok(findAll(primary, node => node.tagName === 'a').some(node => textContent(node) === 'Examples' && attribute(node, 'href') === `/${landing.prefix}/examples/`));
 assert.ok(!textContent(primary).includes('Report'));
+assert.ok(findAll(document, node => attribute(node, 'class') === 'mobile-docs' && attribute(node, 'href') === `/${landing.prefix}/getting-started/`).length === 1);
 assert.ok(textContent(document).includes('Illustrative data, not measured production results'));
 const editorCode = findAll(document, (node) => node.tagName === 'pre')[0];
 assert.equal(textContent(editorCode), landing.example.code, 'Canonical handler bytes changed');
