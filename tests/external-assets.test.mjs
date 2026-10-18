@@ -60,6 +60,9 @@ test('current-page policy needs no hashes while compatibility policy stays fixed
   assert.doesNotMatch(current.contentSecurityPolicy, /sha256|script-src[^;]*'unsafe-inline'/);
   assert.match(current.contentSecurityPolicy, /'wasm-unsafe-eval'/);
   const before = responsePolicy();
+  const original = readFileSync(new URL('./fixtures/demo/arc-report-769a1e5d7f92.html', import.meta.url), 'utf8');
+  const data = original.match(/<script id="pulse-report-data"[^>]*>(.*?)<\/script>/s)[1];
+  assert.ok(!before.contentSecurityPolicy.includes(createHash('sha256').update(data).digest('base64')), 'Inert JSON needs no executable allowance');
   externalizeHtml('<script>changedCode()</script><script type="application/json">{"changed":true}</script>');
   assert.deepEqual(responsePolicy(), before);
   assert.equal(before.demoContentSecurityPolicy, before.contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));

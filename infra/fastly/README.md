@@ -44,7 +44,8 @@ connections. Its sandbox remains `allow-scripts allow-downloads`.
   objects rather than substituting the newly built candidate snapshot. New
   first-publication snapshots keep all dependencies version-local.
 - The fixed compatibility hashes retain the prior supplied policy plus the
-  previously reviewed controller and Chat App viewer hashes. The retained Pulse
+  previously reviewed controller and Chat App viewer hashes, excluding the inert
+  report JSON hash (recorded separately, never needed for execution). The retained Pulse
   archive scan introduced no additional tokens. Do not regenerate this file
   from routine website builds or remove old allowances during a presentation
   update. Any future compatibility change is a separate reviewed decision.

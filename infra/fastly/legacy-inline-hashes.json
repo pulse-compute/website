@@ -7,7 +7,6 @@
   ],
   "archiveHtmlFiles": 578,
   "scripts": [
-    "'sha256-6bNGSlEZgxQ/aL5j1UOE2Lvt3F6qO49f8s9Yi3F7EhA='",
     "'sha256-7eCV4jtsr4t4knb3c4FCRPeu7GGZeOUGE3XvWix0XOQ='",
     "'sha256-CSpPWJOYvVljJQyslqVnQrwdOV/teYxMHwMA02B/yEw='",
     "'sha256-GkZBRnvSuhtx/cvzvukVkX2JJZW+DdPlVr7BX8Tefqo='",
@@ -28,5 +27,8 @@
   "styles": [
     "'sha256-+lBFqOhPg9kCG8odqI0Kn3aSIhNaGIs8zjsyWGuywwc='",
     "'sha256-3QMGnNPi5RH/daGc4CPBgMZ9t7ZdFb4GQBQjmqnBSnc='"
+  ],
+  "excludedInertData": [
+    "'sha256-6bNGSlEZgxQ/aL5j1UOE2Lvt3F6qO49f8s9Yi3F7EhA='"
   ]
 }
