@@ -85,7 +85,7 @@ export async function seal({ root, output, source, production = false, build = n
   })));
   put('source-lock.json', lockBytes); put('import-manifest.json', json(receipt)); put('release-manifest.json', releaseBytes);
   const { buildExactSnapshot } = await import('./exact-snapshot.mjs');
-  buildExactSnapshot({ root, output: join(output, 'exact'), tag: lock.tag, releaseBytes, websiteCommit: git('rev-parse', 'HEAD'), sourceCommit: lock.commit });
+  buildExactSnapshot({ root, output: join(output, 'exact'), tag: lock.tag, releaseBytes, websiteCommit: git('rev-parse', 'HEAD'), sourceCommit: lock.commit, files, json });
   const exactObjects = files(join(output, 'exact')).map(path => exactObject(path, readFileSync(join(output, 'exact', path)), lock.tag));
   const scripts = new Set(), styles = new Set();
   for (const path of files(output).filter((path) => path.endsWith('.html'))) {
