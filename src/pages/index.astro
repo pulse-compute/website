@@ -1,10 +1,26 @@
 ---
 import '../styles/landing.css';
 import { Code } from 'astro:components';
+import type { ShikiTransformer } from 'shiki';
 import landing from '../../.pulse-content/landing.json';
 import ReportDemo from '../components/ReportDemo.astro';
 const prefix = `/${landing.prefix}/`;
 const repository = 'https://github.com/pulse-compute/pulse';
+// Keep token colors in the external landing stylesheet so restrictive style
+// attribute policies cannot flatten the sample into one inherited color.
+const syntaxClasses: Record<string, string> = {
+  '#FF9492': 'syntax-keyword', '#F0F3F6': 'syntax-text', '#ADDCFF': 'syntax-string',
+  '#91CBFF': 'syntax-value', '#DBB7FF': 'syntax-function', '#FFB757': 'syntax-parameter',
+};
+const syntaxStyles: ShikiTransformer = {
+  pre(node) { delete node.properties.style; },
+  span(node) {
+    const color = String(node.properties.style || '').match(/^color:(#[A-Fa-f0-9]{6})$/)?.[1].toUpperCase();
+    if (!color || !syntaxClasses[color]) throw new Error(`Unmapped landing syntax color: ${node.properties.style}`);
+    this.addClassToHast(node, syntaxClasses[color]);
+    delete node.properties.style;
+  },
+};
 ---
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -43,7 +59,7 @@ const repository = 'https://github.com/pulse-compute/pulse';
     <div class="statement-list"><div class="statement"><span class="n">01</span><span><strong>TypeScript first.</strong> One canonical application contract.</span></div><div class="statement"><span class="n">02</span><span><strong>Explicit target.</strong> You choose the host and execution profile.</span></div><div class="statement"><span class="n">03</span><span><strong>Clear boundaries.</strong> Unsupported Native source produces diagnostics.</span></div></div>
   </div>
   <div class="editor"><div class="editor-bar"><div class="editor-path">src/index.ts</div><span class="editor-meta">TYPESCRIPT</span></div>
-    <Code code={landing.example.code} lang="ts" theme="github-dark-high-contrast" tabindex="0" aria-label="Selected-source Hello JSON handler" />
+    <Code code={landing.example.code} lang="ts" theme="github-dark-high-contrast" transformers={[syntaxStyles]} tabindex="0" aria-label="Selected-source Hello JSON handler" />
     <a class="editor-source" href={prefix + 'examples/01-hello-json/#handler'}>Hello JSON · selected source ↗</a>
     <fieldset class="editor-status target-switch"><legend class="minor">TARGET PROFILE · EXPLORE EXPLICIT CHOICES</legend>
       <label class="target-choice"><input id="target-native" type="radio" name="target" value="native" checked />{landing.targets[0].label} / Native Wasm</label>

@@ -18,6 +18,7 @@ function selectTab(index: number, focus = false) {
   if (focus) tabs[index].focus();
 }
 selectTab(location.hash === '#compare-stage' ? 1 : 0);
+document.getElementById('demo-preview')!.setAttribute('data-tabs-ready', '');
 tabs.forEach((tab, index) => {
   tab.addEventListener('click', (event) => { event.preventDefault(); selectTab(index); });
   tab.addEventListener('keydown', (event) => {

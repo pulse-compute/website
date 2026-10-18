@@ -28,7 +28,8 @@ assert.ok(findAll(document, node => attribute(node, 'class') === 'mobile-docs' &
 assert.ok(textContent(document).includes('Illustrative data, not measured production results'));
 const editorCode = findAll(document, (node) => node.tagName === 'pre')[0];
 assert.equal(textContent(editorCode), landing.example.code, 'Canonical handler bytes changed');
-assert.ok(findAll(editorCode, node => node.tagName === 'span' && attribute(node, 'style')?.includes('color:')).length > 5, 'TypeScript syntax tokens missing');
+assert.ok(findAll(editorCode, node => node.tagName === 'span' && attribute(node, 'class')?.includes('syntax-')).length > 5, 'TypeScript syntax token classes missing');
+assert.equal(findAll(editorCode, node => attribute(node, 'style')).length, 0, 'Syntax tokens must use external CSS');
 const frame = byId('report-frame');
 assert.equal(attribute(frame, 'src'), undefined); assert.equal(attribute(frame, 'srcdoc'), undefined);
 assert.equal(attribute(frame, 'sandbox'), 'allow-scripts allow-downloads');
