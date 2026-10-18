@@ -152,6 +152,12 @@ try {
     assert.equal(await iframe.locator('h1').innerText(), 'Chat App');
     assert.doesNotMatch(await iframe.locator('body').innerText(), /\bARC\b/, 'iframe display copy');
     await assertChatAppCopy(iframe);
+
+    assert.equal(requests.filter((url) => url === report).length, 1, 'report fetched only on first activation');
+    assert.equal(await page.locator('#report-frame').getAttribute('sandbox'), 'allow-scripts allow-downloads');
+    assert.ok(await page.locator('#close-report').evaluate((node) => node === document.activeElement));
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await page.evaluate(() => document.getElementById('report-modal').contains(document.activeElement)), 'modal focus must stay in dialog');
     if (width === 1440) {
       const downloadPromise = page.waitForEvent('download');
       await iframe.locator('#export-button').click();
@@ -159,11 +165,6 @@ try {
       assert.deepEqual(JSON.parse(readFileSync(await download.path(), 'utf8')),
         JSON.parse(await iframe.locator('#pulse-report-data').textContent()), 'Sandbox download preserves evidence');
     }
-    assert.equal(requests.filter((url) => url === report).length, 1, 'report fetched only on first activation');
-    assert.equal(await page.locator('#report-frame').getAttribute('sandbox'), 'allow-scripts allow-downloads');
-    assert.ok(await page.locator('#close-report').evaluate((node) => node === document.activeElement));
-    await page.keyboard.press('Shift+Tab');
-    assert.ok(await page.evaluate(() => document.getElementById('report-modal').contains(document.activeElement)), 'modal focus must stay in dialog');
     await iframe.locator('#raw-button').click();
     await iframe.locator('#modal').waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
