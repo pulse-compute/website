@@ -19,7 +19,7 @@ unset beresp.http.x-amz-request-id;
 unset beresp.http.x-amz-version-id;
 unset beresp.http.Server;
 # vcl_deliver: union of independent landing/docs and rollback candidates.
-if (req.http.Pulse-Public-Path ~ "^/demos/[^/]+-[a-f0-9]{12}\\.html$") {
+if (req.http.Pulse-Public-Path ~ {"^/demos/[^?#]+\.html\z"}) {
   set resp.http.Content-Security-Policy = "REVIEWED_DEMO_CSP";
 } else {
   set resp.http.Content-Security-Policy = "REVIEWED_ROOT_CSP";

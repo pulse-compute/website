@@ -41,11 +41,40 @@ test('delivery changes only CSP, guarded by the existing original path, status a
   const end = source.indexOf('  set resp.http.Referrer-Policy');
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);
-  assert.match(block, /if \(req\.http\.Pulse-Documentation-Public-Path == "\/demos\/arc-report-769a1e5d7f92\.html" &&\s+req\.http\.Pulse-Documentation-404 != "1" &&\s+\(resp\.status == 200 \|\| resp\.status == 304\)\)/);
+  assert.match(block, /if \(req\.http\.Pulse-Documentation-Public-Path ~ \{"[^"\n]+"\} &&\s+req\.http\.Pulse-Documentation-404 != "1" &&\s+\(resp\.status == 200 \|\| resp\.status == 304\)\)/);
   assert.equal([...block.matchAll(/set resp\.http\.Content-Security-Policy = "[^"]+";/g)].length, 2);
   assert.doesNotMatch(block, /req\.url|Pulse-Public-Path|Pulse-Website|return\(|error /);
   const suppliedAssignment = "  set resp.http.Content-Security-Policy = \"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'\";\n";
   assert.equal(digest(source.slice(0, start) + suppliedAssignment + source.slice(end)),
     'cfbc30e64e3a62c024d66954f88babf776df23fbafb6f0acf9c1781e1b1cb58a',
     'outer marker, non-CSP headers and 404 handling must match supplied delivery');
+});
+
+test('demo policy matches HTML paths under demos without filename or hash assumptions', () => {
+  const extract = source => {
+    const match = source.match(/Public-Path ~ \{"([^"\n]+)"\}/);
+    assert.ok(match, 'VCL long-string path matcher');
+    assert.ok(match[1].endsWith('\\z'), 'strict PCRE end anchor');
+    // JavaScript lacks PCRE \z; use its strict end-of-input equivalent.
+    return { pattern: match[1], regex: new RegExp(match[1].slice(0, -2) + '(?![\\s\\S])') };
+  };
+  const supplied = extract(read('vcl_deliver'));
+  assert.equal(extract(read('response-policy')).pattern, supplied.pattern);
+  for (const path of [
+    '/demos/arc-report-769a1e5d7f92.html',
+    '/demos/arc-report-2ffbdeb839a1.html',
+    '/demos/anything.html', '/demos/nested/new-viewer.html',
+  ]) assert.ok(supplied.regex.test(path), path);
+  for (const path of [
+    '/', '/latest/demo.html', '/other/demos/demo.html', '/demos-other/demo.html',
+    '/demos/', '/demos/demo.js', '/demos/demo.png', '/demos/demo.HTML',
+    '/demos/demo.html.js', '/demos/demo.html/extra', '/demos/demo.html\n',
+    '/demos/demo.html?spoof.html', '/demos/demo.html#spoof.html',
+  ]) assert.equal(supplied.regex.test(path), false, path);
+  assert.match(read('vcl_recv'), /set req\.http\.Pulse-Documentation-Public-Path = req\.url\.path;/);
+  for (const [url, expected] of [
+    ['/demos/anything.html?download=1', true],
+    ['/demos/anything.js?name=demo.html', false],
+    ['/elsewhere?name=/demos/demo.html', false],
+  ]) assert.equal(supplied.regex.test(new URL(url, 'https://example.test').pathname), expected, url);
 });
