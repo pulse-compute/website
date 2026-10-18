@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync, writeFileSync, rmSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { hash, json, files, cache } from '../scripts/artifact.mjs';
 import { capture, verifyRecovery, backup, fetchRecovery, restore, registerExact, exactReceipts, verifySnapshotPublic } from '../scripts/recovery.mjs';
 import { filesystemAdapter, validateConfig, stagingGuard, productionGuard, captureAwsAdapter, backupAwsAdapter, preservationAwsAdapter, awsAdapter } from '../scripts/delivery.mjs';
-import { prepareMaintenanceConfig, main as maintenanceMain, outsideCheckout } from '../scripts/maintenance.mjs';
+import { prepareMaintenanceConfig, rollbackMaintenance, main as maintenanceMain, outsideCheckout } from '../scripts/maintenance.mjs';
 import { maintenanceAwsAdapter } from '../scripts/delivery.mjs';
 import { cutoverGate } from '../scripts/cutover.mjs';
 import { combinePolicies } from '../scripts/cdn-plan.mjs';
@@ -220,7 +220,7 @@ test('filesystem metadata cannot replace the actual body used for capture and ve
 
 async function maintenanceFixture(t) {
   const f = await fixture(t, true), recovery = await capture({ ...f, provenance: 'operator-storage-capture' });
-  const config = prepareMaintenanceConfig({ config: JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url))),
+  const config = prepareMaintenanceConfig({ config: { ...JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url))), productionSource: { releaseVersion: f.plan.releaseVersion, tag: `v${f.plan.releaseVersion}`, commit: f.plan.sourceCommit } },
     recovery, reviewer: 'synthetic-operator-fixture', backupSaved: true, downtimeAccepted: true, writersStopped: true });
   return { ...f, recovery, config };
 }
@@ -247,6 +247,7 @@ test('maintenance approval rejects missing backup, downtime, writer or exact pre
     (c) => c.cutover.writer.oldRunsDrained = false, (c) => delete c.recoveryApprovals[f.recovery.digest], (c) => delete c.exactReleases['1.0.0-beta.1']]) {
     const c = structuredClone(f.config); mutate(c); assert.throws(() => cutoverGate(c));
   }
+  assert.throws(() => prepareMaintenanceConfig({ ...options, config: { ...f.config, productionSource: { releaseVersion: '1.0.0-beta.9', tag: 'v1.0.0-beta.9', commit: '9'.repeat(40) } } }), /Saved snapshot does not preserve/);
   const old = { ...f.config, cutover: approvedCutover() };
   await assert.rejects(registerExact({ root: f.recovery.root, approvedDigest: f.recovery.digest, config: old, adapter: f.adapter, retryOptions: instant }), /approval/);
 });
@@ -276,7 +277,7 @@ test('local maintenance adapter cannot replace workflow authority or mutate obje
   await assert.rejects(rollback.put('elsewhere/index.html', Buffer.from('x'), {}), /scope/);
   assert.ok(calls.every((args) => !args.includes('put-object') && !args.includes('delete-object')));
 });
-test('maintenance CLI requires explicit confirmations, verifies external backups and writes only a reviewable proposal', async (t) => {
+test('maintenance CLI verifies existing backups and rejects activation from a stale release without writing config', async (t) => {
   const f = await maintenanceFixture(t), out = join(f.root, 'proposal.json');
   assert.throws(() => outsideCheckout('scripts/backup'), /outside/);
   await assert.rejects(maintenanceMain(['capture', '--output', f.output]), /confirm-writers-stopped/);
@@ -284,9 +285,25 @@ test('maintenance CLI requires explicit confirmations, verifies external backups
   const before = readFileSync(new URL('../deployment.json', import.meta.url));
   const verified = await maintenanceMain(['verify', '--snapshot', f.output, '--digest', f.recovery.digest]);
   assert.equal(verified.verified, true);
-  await maintenanceMain(['prepare', '--snapshot', f.output, '--digest', f.recovery.digest, '--reviewer', 'synthetic', '--backup-saved', 'true', '--accept-downtime', 'true', '--confirm-writers-stopped', 'true', '--output', out]);
-  assert.equal(JSON.parse(readFileSync(out)).cutover.snapshotSha256, f.recovery.digest);
+  await assert.rejects(maintenanceMain(['prepare', '--snapshot', f.output, '--digest', f.recovery.digest, '--reviewer', 'synthetic', '--backup-saved', 'true', '--accept-downtime', 'true', '--confirm-writers-stopped', 'true', '--output', out]), /Saved snapshot does not preserve/);
+  assert.equal(existsSync(out), false);
   assert.deepEqual(readFileSync(new URL('../deployment.json', import.meta.url)), before);
   await assert.rejects(maintenanceMain(['verify', '--snapshot', f.output, '--digest', '0'.repeat(64)]), /authentication/);
 });
 
+
+test('manual maintenance rollback uses the saved authenticated snapshot without purge credentials or freshness claims', async (t) => {
+  const f = await maintenanceFixture(t);
+  await f.put('index.html', Buffer.from('new homepage'));
+  let probes = 0;
+  const options = { recovery: f.recovery, config: f.config, mode: 'manual', env: {}, adapterFactory: () => f.adapter,
+    publicCheck: () => { probes++; throw new Error('Not before owner flush'); }, fetcher: () => { throw new Error('No purge'); }, retryOptions: instant };
+  const report = await rollbackMaintenance(options);
+  assert.equal(report.storage.status, 'verified'); assert.equal(report.freshness.status, 'pending-owner-flush');
+  assert.equal(report.publicReport, null); assert.equal(probes, 0);
+  assert.equal((await f.adapter.read('pulse/index.html')).body.toString(), 'index.html');
+  await assert.rejects(rollbackMaintenance({ ...options, mode: 'automatic', adapterFactory: () => { throw new Error('Must fail before storage'); } }), /purge authority/);
+  await assert.rejects(rollbackMaintenance({ ...options, adapterFactory: () => { throw new Error('storage denied'); } }), /storage denied/);
+  writeFileSync(join(f.recovery.root, 'objects/index.html'), 'tampered');
+  await assert.rejects(rollbackMaintenance(options), /bytes mismatch/);
+});

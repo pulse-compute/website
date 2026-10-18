@@ -11,5 +11,10 @@
   "exactReleases": {},
   "cutover": null,
   "retainedArtifacts": {},
-  "recoveryApprovals": {}
+  "recoveryApprovals": {},
+  "productionSource": {
+    "releaseVersion": "1.0.0-beta.9",
+    "tag": "v1.0.0-beta.9",
+    "commit": "fda16de1b3520c65cc62574878727e753ade850c"
+  }
 }

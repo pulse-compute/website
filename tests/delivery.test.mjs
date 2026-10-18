@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { hash, json, object, cache, verifyArtifact, safePath, files } from '../scripts/artifact.mjs';
-import { deliver, filesystemAdapter, productionGuard, awsOptions, awsAdapter, verifyNpm, verifyReleaseTag, verifyPublic, cdn, responsePolicyGate, exactProof } from '../scripts/delivery.mjs';
+import { deliver, filesystemAdapter, productionGuard, awsOptions, awsAdapter, verifyNpm, verifyReleaseTag, verifyPublic, cdn, preparePurge, productionSourceGate, responsePolicyGate, exactProof } from '../scripts/delivery.mjs';
 import { validateRun, validateArtifact, selectArtifact, verifyBinding } from '../scripts/github-artifact.mjs';
 const sha = 'a'.repeat(40), sourceSha = 'b'.repeat(40), digest = 'c'.repeat(64);
 function fixture(t) {
@@ -25,7 +25,7 @@ function fixture(t) {
   const manifest = { schemaVersion: 'pulse.website-artifact.v1', website: { repository: 'pulse-compute/website', commit: sha, tree: sha }, source: { ...lock, tree: sha }, production: true,
     build: { runId: 42, attempt: 1, event: 'push' }, evidence, objects: paths.sort().map((path) => object(path, readFileSync(join(artifact, 'site', path)))) };
   put('artifact.json', json(manifest));
-  const config = { schemaVersion: 'pulse.website-deployment.v1', repository: 'pulse-compute/website', origin: 'https://pulsecompute.io', basePath: '/', objectPrefix: 'pulse', environment: 'website-production', checksWorkflow: '.github/workflows/checks.yml', productionEnabled: false, activeWriter: 'pulse-compute/pulse', exactReleases: {} };
+  const config = { schemaVersion: 'pulse.website-deployment.v1', repository: 'pulse-compute/website', origin: 'https://pulsecompute.io', basePath: '/', objectPrefix: 'pulse', environment: 'website-production', checksWorkflow: '.github/workflows/checks.yml', productionEnabled: false, activeWriter: 'pulse-compute/pulse', productionSource: lock, exactReleases: {} };
   const adapter = filesystemAdapter(join(root, 'store')), candidate = verifyArtifact(artifact);
   const exactObjects = ['index.html', 'getting-started/index.html', 'reference/cli/index.html', 'release-manifest.json', 'site-version-manifest.json'].map((file) => {
     const path = `v1.2.3/${file}`, bytes = Buffer.from(path); return { path, bytes: bytes.length, sha256: hash(bytes), contentType: file.endsWith('.json') ? 'application/json; charset=utf-8' : 'text/html; charset=utf-8', cacheControl: cache.immutable };
@@ -182,4 +182,63 @@ test('response-policy gate rejects duplicate/combined policies and widened frame
   await assert.rejects(responsePolicyGate(f.candidate, f.config, serve("default-src 'none'; default-src 'self'; frame-ancestors 'self'")), /Duplicate/);
   await assert.rejects(responsePolicyGate(f.candidate, f.config, serve("default-src 'self', default-src 'self'")), /combined/);
   await assert.rejects(responsePolicyGate(f.candidate, f.config, serve("default-src 'self'; frame-ancestors 'self' https:")), /broadens/);
+});
+
+test('manual purge needs no CDN authority and records pending freshness only after verified writes', async (t) => {
+  const f = fixture(t);
+  let calls = 0;
+  const purge = preparePurge(f.config, 'manual', {}, () => { calls++; throw new Error('No CDN request allowed'); });
+  assert.equal(purge, null);
+  const report = await deliver({ ...f, phase: 'landing', mode: 'manual', purge, publicCheck: () => { calls++; throw new Error('No freshness claim before owner flush'); }, retryOptions: instant });
+  assert.equal(report.storage.status, 'verified');
+  assert.equal(report.purge.status, 'pending-owner-flush');
+  assert.equal(report.freshness.status, 'pending-owner-flush');
+  assert.equal(report.publicReport, null); assert.equal(calls, 0);
+  assert.equal((await f.adapter.read('pulse/index.html')).body.toString(), 'index.html');
+  assert.throws(() => preparePurge(f.config, 'automatic', {}), /authority/);
+  assert.throws(() => preparePurge(f.config, 'typo', {}), /Purge mode/);
+  await assert.rejects(deliver({ ...f, phase: 'landing', mode: 'manual', adapter: { read: async () => { throw new Error('storage denied'); }, put: async () => { calls++; } }, retryOptions: instant }), /storage denied/);
+  assert.equal(calls, 0);
+});
+test('manual publication still rejects corrupt artifacts and immutable collisions', async (t) => {
+  const f = fixture(t), path = '_astro/index.abcdef.css';
+  await f.adapter.put('pulse/' + path, Buffer.from('collision'), object(path, Buffer.from(path)));
+  await assert.rejects(deliver({ ...f, phase: 'landing', mode: 'manual', retryOptions: instant }), /Immutable collision/);
+  assert.equal(await f.adapter.read('pulse/index.html'), null);
+  f.put('site/index.html', 'tampered');
+  await assert.rejects(deliver({ ...f, phase: 'landing', mode: 'manual', retryOptions: instant }), /bytes\/metadata/);
+});
+test('verification after manual flush reads identical storage and public bytes without upload or purge', async (t) => {
+  const f = fixture(t); await f.seed();
+  await deliver({ ...f, phase: 'docs', mode: 'manual', retryOptions: instant });
+  const adapter = { read: f.adapter.read, put: () => { throw new Error('No writes during verification'); } };
+  const options = { ...f, adapter, phase: 'docs', verifyOnly: true, mode: 'manual', purge: () => { throw new Error('No purge during verification'); }, retryOptions: instant };
+  await assert.rejects(deliver({ ...options, publicCheck: async () => { throw new Error('stale cache'); } }), (error) => {
+    assert.equal(error.deliveryReport.storage.status, 'verified'); assert.equal(error.deliveryReport.freshness.status, 'failed'); return /stale cache/.test(error.message);
+  });
+  const report = await deliver({ ...options, publicCheck: async () => ({ checked: 7 }) });
+  assert.equal(report.storage.status, 'verified'); assert.equal(report.freshness.status, 'verified'); assert.equal(report.purge.status, 'not-requested');
+  assert.equal(report.publicReport.checked, 7);
+  await f.adapter.put('pulse/latest/index.html', Buffer.from('different'), object('latest/index.html', Buffer.from('different')));
+  await assert.rejects(deliver({ ...options, publicCheck: async () => ({ checked: 7 }) }), /Stored delivery differs/);
+});
+test('automatic purge failures retain verified storage evidence and remain errors', async (t) => {
+  const f = fixture(t);
+  const purge = preparePurge(f.config, 'automatic', { FASTLY_DOCUMENTATION_SERVICE_ID: 'service12345', FASTLY_DOCUMENTATION_PURGE_TOKEN: 'synthetic' }, async () => new Response('denied', { status: 403 }));
+  await assert.rejects(deliver({ ...f, phase: 'landing', purge, retryOptions: instant }), (error) => {
+    assert.match(error.message, /HTTP 403/); assert.equal(error.deliveryReport.storage.status, 'verified');
+    assert.equal(error.deliveryReport.purge.status, 'failed'); assert.equal(error.deliveryReport.freshness.status, 'not-checked'); return true;
+  });
+});
+test('forward publication rejects stale or absent production source before reads or writes in both phases', async (t) => {
+  const f = fixture(t); let calls = 0;
+  const production = JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url)));
+  assert.equal(production.productionEnabled, false);
+  assert.equal(production.productionSource.tag, 'v1.0.0-beta.9');
+  productionSourceGate({ manifest: { source: production.productionSource } }, production);
+  assert.throws(() => productionSourceGate({ manifest: { source: JSON.parse(readFileSync(new URL('../source-lock.json', import.meta.url))) } }, production), /Artifact source differs/);
+  for (const phase of ['landing', 'docs']) for (const source of [undefined, { ...f.config.productionSource, commit: '0'.repeat(40) }]) {
+    await assert.rejects(deliver({ ...f, config: { ...f.config, productionSource: source }, phase, mode: 'manual', adapter: { read: () => { calls++; }, put: () => { calls++; } } }), /production source/);
+  }
+  assert.equal(calls, 0);
 });
