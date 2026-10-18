@@ -315,4 +315,12 @@ summary:focus-visible,label:focus-within,input:focus-visible{outline:2px solid v
 .demo-toolbar{position:sticky;top:76px;z-index:5}
 .evidence-stage{scroll-margin-top:146px}
 .editor pre.astro-code{background:transparent!important}
+.editor .syntax-keyword{color:#ff9492}.editor .syntax-text{color:#f0f3f6}
+.editor .syntax-string{color:#addcff}.editor .syntax-value{color:#91cbff}
+.editor .syntax-function{color:#dbb7ff}.editor .syntax-parameter{color:#ffb757}
+/* Anchors switch one panel even before enhancement or when scripts are blocked. */
+#demo-preview:not([data-tabs-ready]):not(:has(#compare-stage:target)) #compare-stage,
+#demo-preview:not([data-tabs-ready]):has(#compare-stage:target) #report-stage{display:none}
+.demo-window:has(#demo-preview:not([data-tabs-ready])):has(#compare-stage:target) #tab-report{background:transparent;color:#98aab4}
+.demo-window:has(#demo-preview:not([data-tabs-ready])):has(#compare-stage:target) #tab-compare{background:#294239;color:#d5f1e9}
 @media(max-width:760px){.demo-toolbar{top:65px}.evidence-stage{scroll-margin-top:135px}}

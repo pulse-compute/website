@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 const output = process.env.PULSE_BROWSER_OUTPUT ? resolve(process.env.PULSE_BROWSER_OUTPUT) + '/' : fileURLToPath(new URL('../dist/', import.meta.url));
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.wasm': 'application/wasm' };
-export async function createBrowserContext(options) {
+export async function createBrowserContext(options, responsePolicy = null) {
   const browser = await chromium.launch({
     executablePath: process.env.PULSE_BROWSER_EXECUTABLE || undefined,
     args: process.env.PULSE_BROWSER_SINGLE_PROCESS === '1' ? ['--single-process', '--no-zygote'] : [],
   });
   const context = await browser.newContext(options);
-  const policy = process.env.PULSE_RESPONSE_POLICY ? JSON.parse(await readFile(resolve(process.env.PULSE_RESPONSE_POLICY), 'utf8')) : null;
+  const policy = responsePolicy ?? (process.env.PULSE_RESPONSE_POLICY ? JSON.parse(await readFile(resolve(process.env.PULSE_RESPONSE_POLICY), 'utf8')) : null);
 
   // Credential-free artifact serving. No web server or external access needed.
   await context.route('**/*', async (route) => {

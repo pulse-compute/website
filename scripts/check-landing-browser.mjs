@@ -7,8 +7,19 @@ const landing = JSON.parse(readFileSync(new URL('../.pulse-content/landing.json'
 const demos = JSON.parse(readFileSync(new URL('../src/data/demo-assets.json', import.meta.url)));
 const report = demos.assets.find((asset) => asset.role === 'arc-report').path;
 let browser;
-async function session(options) {
-  const result = await createBrowserContext(options); browser = result.browser; return result.context;
+async function session(options, policy) {
+  const result = await createBrowserContext(options, policy); browser = result.browser; return result.context;
+}
+async function assertSelectedPanel(page, selected) {
+  for (const id of ['report-stage', 'compare-stage']) {
+    const panel = page.locator('#' + id), visible = id === selected;
+    assert.equal(await panel.isVisible(), visible, `${id}: actual visibility`);
+    const geometry = await panel.evaluate(node => ({ display: getComputedStyle(node).display, rects: node.getClientRects().length }));
+    assert.equal(geometry.display === 'none', !visible, `${id}: computed display`);
+    assert.equal(geometry.rects > 0, visible, `${id}: layout boxes`);
+    assert.equal((await panel.boundingBox()) !== null, visible, `${id}: bounding box`);
+  }
+  for (const id of ['tab-report', 'tab-compare']) assert.ok(await page.locator('#' + id).isVisible());
 }
 async function assertTabsReachable(page) {
   for (const id of ['tab-report', 'tab-compare']) {
@@ -20,6 +31,10 @@ async function assertTabsReachable(page) {
   }
 }
 async function assertCodeContrast(page) {
+  const colors = await page.locator('.editor code .line > span').evaluateAll(nodes =>
+    [...new Set(nodes.filter(node => node.textContent.trim()).map(node => getComputedStyle(node).color))]);
+  assert.ok(colors.length >= 5, `Syntax must render distinct token colors, got ${colors.join(', ')}`);
+  assert.equal(await page.locator('.editor pre [style], .editor pre[style]').count(), 0, 'syntax must not depend on inline styles');
   const ratios = await page.locator('.editor pre').evaluate(pre => {
     const rgb = value => value.match(/[\d.]+/g).slice(0,3).map(Number);
     const luminance = values => values.map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
@@ -67,7 +82,9 @@ try {
     assert.equal(await page.locator('.signal-runner').isVisible().catch(() => false), false, 'static hero rail');
     const compare = page.getByRole('tab', { name: /Compare/ });
     const reportTab = page.getByRole('tab', { name: 'Report', exact: true });
+    await assertSelectedPanel(page, 'report-stage');
     await reportTab.focus(); await page.keyboard.press('ArrowRight');
+    await assertSelectedPanel(page, 'compare-stage');
     assert.equal(await compare.getAttribute('aria-selected'), 'true');
     assert.ok(await compare.evaluate((node) => node === document.activeElement));
     assert.ok(await page.locator('#compare-stage').isVisible());
@@ -83,14 +100,17 @@ try {
     }
     await assertTabsReachable(page);
     for (let round = 0; round < 2; round++) {
-      await reportTab.click(); await assertTabsReachable(page);
+      await reportTab.click(); await assertSelectedPanel(page, 'report-stage'); await assertTabsReachable(page);
       await compare.click(); await page.locator('.compare-smallprint').scrollIntoViewIfNeeded();
+      await assertSelectedPanel(page, 'compare-stage');
       await assertTabsReachable(page);
     }
     await page.goto('https://proof.invalid/#compare-stage');
+    await assertSelectedPanel(page, 'compare-stage');
     await assertTabsReachable(page);
     assert.equal(await compare.getAttribute('aria-selected'), 'true');
     await compare.focus(); await page.keyboard.press('Home');
+    await assertSelectedPanel(page, 'report-stage');
     assert.equal(await reportTab.getAttribute('aria-selected'), 'true');
     await assertCodeContrast(page);
     assert.equal(await page.locator('.editor pre').textContent(), landing.example.code);
@@ -175,13 +195,15 @@ try {
   await page.goto('https://proof.invalid/');
   assert.ok(await page.locator('.mobile-docs').isVisible());
   assert.ok(await page.locator('.nav-github').isVisible());
-  for (const id of ['report-stage', 'compare-stage', 'development', 'get-started']) assert.ok(await page.locator('#' + id).isVisible(), `${id}: no-JS reading`);
+  await assertSelectedPanel(page, 'report-stage');
+  for (const id of ['development', 'get-started']) assert.ok(await page.locator('#' + id).isVisible(), `${id}: no-JS reading`);
   await page.locator('#tab-compare').click();
+  await assertSelectedPanel(page, 'compare-stage');
   assert.equal(new URL(page.url()).hash, '#compare-stage');
   await assertTabsReachable(page);
   await assertCodeContrast(page);
-  await page.locator('#tab-report').click(); await assertTabsReachable(page);
-  await page.locator('#tab-compare').click(); await assertTabsReachable(page);
+  await page.locator('#tab-report').click(); await assertSelectedPanel(page, 'report-stage'); await assertTabsReachable(page);
+  await page.locator('#tab-compare').click(); await assertSelectedPanel(page, 'compare-stage'); await assertTabsReachable(page);
   await page.locator('.removed-row summary').click(); assert.ok(await page.locator('.removed-detail').isVisible());
   await page.locator('#target-node').check(); assert.ok(await page.locator('.node-profile').isVisible());
   assert.equal(await page.locator('#copy-command').isVisible().catch(() => false), false);
@@ -189,6 +211,25 @@ try {
   assert.ok(!requests.includes(report), 'no-JS page must not load interactive report');
   assert.ok(await page.getByRole('link', { name: 'Open standalone fixture' }).isVisible());
   await page.locator('#quickstart-link').click(); assert.equal(new URL(page.url()).pathname, `/${landing.prefix}/getting-started/`);
-  await noJs.close();
+  await noJs.close(); await browser.close();
+  // Exercise the fallback with scripts and style attributes blocked by a response
+  // policy. This is a regression probe, not a claim about the active CDN policy.
+  for (const width of [1440, 768, 390, 320]) {
+    const ctx = await session({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' }, {
+      contentSecurityPolicy: "default-src 'self'; img-src 'self' data:; script-src 'none'; style-src 'self'; style-src-attr 'none'",
+    });
+    const page = await ctx.newPage();
+    await page.goto('https://proof.invalid/');
+    await assertSelectedPanel(page, 'report-stage'); await assertCodeContrast(page);
+    assert.ok(await page.locator('link[rel=stylesheet]').evaluateAll(links => links.length > 0 && links.every(link => link.sheet)), 'external stylesheets loaded');
+    for (let round = 0; round < 2; round++) {
+      await page.locator('#tab-compare').click(); await assertSelectedPanel(page, 'compare-stage'); await assertTabsReachable(page);
+      await page.locator('#tab-report').click(); await assertSelectedPanel(page, 'report-stage'); await assertTabsReachable(page);
+    }
+    await page.goto('https://proof.invalid/#compare-stage'); await assertSelectedPanel(page, 'compare-stage');
+    await page.locator('.removed-row summary').click(); assert.ok(await page.locator('.removed-detail').isVisible());
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}: strict CSP overflow`);
+    await ctx.close(); await browser.close();
+  }
   console.log(`Landing checks passed: ${landing.mode}, four widths, lazy report, tabs, profiles, copy/fallback, modal focus/Escape/restore and no-JS reading.`);
 } finally { await browser?.close(); }
