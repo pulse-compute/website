@@ -3,7 +3,8 @@ if (req.http.Pulse-Documentation == "1") {
   # BLOCKED: replace both placeholders from reviewed retained artifact policies.
   # This proposal is not activation-ready. See README.md in this directory.
   if (req.http.Pulse-Documentation-Public-Path == "/demos/arc-report-769a1e5d7f92.html" &&
-      req.http.Pulse-Documentation-404 != "1" && resp.status == 200) {
+      req.http.Pulse-Documentation-404 != "1" &&
+      (resp.status == 200 || resp.status == 304)) {
     set resp.http.Content-Security-Policy = "REVIEWED_DEMO_CSP";
   } else {
     set resp.http.Content-Security-Policy = "REVIEWED_ROOT_CSP";

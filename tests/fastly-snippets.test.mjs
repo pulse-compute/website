@@ -21,7 +21,7 @@ test('delivery changes only CSP, guarded by the existing original path, status a
   const end = source.indexOf('  set resp.http.Referrer-Policy');
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);
-  assert.match(block, /if \(req\.http\.Pulse-Documentation-Public-Path == "\/demos\/arc-report-769a1e5d7f92\.html" &&\s+req\.http\.Pulse-Documentation-404 != "1" && resp\.status == 200\)/);
+  assert.match(block, /if \(req\.http\.Pulse-Documentation-Public-Path == "\/demos\/arc-report-769a1e5d7f92\.html" &&\s+req\.http\.Pulse-Documentation-404 != "1" &&\s+\(resp\.status == 200 \|\| resp\.status == 304\)\)/);
   assert.equal([...block.matchAll(/set resp\.http\.Content-Security-Policy = "[^"]+";/g)].length, 2);
   assert.doesNotMatch(block, /req\.url|Pulse-Public-Path|Pulse-Website|return\(|error /);
   const suppliedAssignment = "  set resp.http.Content-Security-Policy = \"default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'\";\n";

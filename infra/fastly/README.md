@@ -14,8 +14,9 @@ no redaction was needed. `vcl_miss` is intentionally omitted: the owner describe
 it as the existing bucket-fetch pass-through. Origin signing is not replaced.
 
 The successful demo response uses the existing original-path header
-`Pulse-Documentation-Public-Path`; a marked 404 or non-200 response uses the
-root policy. Other paths retain root-policy treatment. This repairs the
+`Pulse-Documentation-Public-Path`; a marked 404 or response other than 200/304 uses the
+root policy. A conditional 304 retains the demo policy so revalidation cannot
+replace the cached iframe policy with root frame-ancestors none. Other paths retain root-policy treatment. This repairs the
 incompatible one-policy-for-everything assignment without changing routing.
 See [issue #19](https://github.com/pulse-compute/website/issues/19) for the
 request trace and browser reproduction.
@@ -50,7 +51,7 @@ the preserved source boundary; they are not a Fastly compiler or lifecycle test.
 Confirm no policy placeholders remain, validate the filled VCL in the complete
 service configuration without activation, and run browser checks using the
 reviewed root/demo policies. Check standalone report rendering/filtering,
-iframe loading, landing controls, highlighting, and the root/404 policy cases.
+iframe loading, landing controls, highlighting, conditional 304 revalidation, and the root/404 policy cases.
 
 Merge and activation remain human-owned. After an independently authorized
 activation/cache refresh, public GET/HEAD and browser evidence must establish
