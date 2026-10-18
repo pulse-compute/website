@@ -6,24 +6,26 @@
     {
       "role": "arc-report-desktop",
       "sourceSha256": "3ea1ff8a875ddb12fa937a1b1662fc52dbbe33ddb087b032f50d13657ee50860",
-      "transform": "chat-app-viewer-screenshot.v1",
+      "transform": "chat-app-viewer-screenshot.v2",
+      "theme": "dark",
       "renderer": "Chromium 154.0.8037.57",
       "width": 1234,
       "height": 1147,
-      "path": "/demos/arc-report-desktop-23febf09048f.png",
-      "sha256": "23febf09048ffa706956456eac5d389b403b93d7eb453cf73f870e91f363c7d7",
-      "bytes": 145549
+      "path": "/demos/arc-report-desktop-58014a19c12f.png",
+      "sha256": "58014a19c12f3a8a2a635da38b19e2a6007dda7f437a8c5a7b6429e3d2f150b0",
+      "bytes": 145885
     },
     {
       "role": "arc-report-mobile",
       "sourceSha256": "3ea1ff8a875ddb12fa937a1b1662fc52dbbe33ddb087b032f50d13657ee50860",
-      "transform": "chat-app-viewer-screenshot.v1",
+      "transform": "chat-app-viewer-screenshot.v2",
+      "theme": "dark",
       "renderer": "Chromium 154.0.8037.57",
       "width": 430,
       "height": 1184,
-      "path": "/demos/arc-report-mobile-a2ce13f08e13.png",
-      "sha256": "a2ce13f08e130de5f169c8aa31bb08be6146cbfb93f32d93ec2e0f44890acb24",
-      "bytes": 76379
+      "path": "/demos/arc-report-mobile-67da9765366b.png",
+      "sha256": "67da9765366bcad9416ca229d4d5bce89044e97706f37e115ba584d6ae6adad8",
+      "bytes": 76739
     },
     {
       "role": "arc-report",

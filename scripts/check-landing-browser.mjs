@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { selectDarkReportTheme } from './report-preview.mjs';
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -195,6 +196,16 @@ try {
     await standalone.getByRole('heading', { name: /Route inventory/ }).waitFor();
     await standalone.locator('.route-table tbody tr').first().waitFor();
     assert.match(await standalone.title(), /Chat App/);
+    // Reproduce a light OS plus persisted report preference, then exercise the
+    // same explicit theme selection used by screenshot generation.
+    await standalone.emulateMedia({ colorScheme: 'light' });
+    if (await standalone.locator('html').getAttribute('data-theme') === 'dark') {
+      await standalone.getByRole('button', { name: 'Switch to light theme', exact: true }).click();
+    }
+    await standalone.reload();
+    assert.equal(await standalone.locator('html').getAttribute('data-theme'), 'light');
+    await selectDarkReportTheme(standalone);
+    assert.equal(await standalone.locator('html').getAttribute('data-theme'), 'dark');
     assert.doesNotMatch(await standalone.locator('body').innerText(), /\bARC\b/, 'standalone display copy');
     for (const view of ['resources', 'schemas', 'bindings', 'evidence', 'routes']) {
       await standalone.locator(`.nav-link[data-view="${view}"]:visible`).first().click();

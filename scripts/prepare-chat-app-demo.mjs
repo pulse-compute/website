@@ -1,6 +1,7 @@
 // Maintainer-only copy refresh. Preserve the original evidence capsule and
 // published fixture bytes; render new previews under new content-derived names.
 import assert from 'node:assert/strict';
+import { selectDarkReportTheme } from './report-preview.mjs';
 import { externalizeHtml, writeAssets } from './external-assets.mjs';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -41,17 +42,17 @@ const assets = [];
 const browser = await chromium.launch({ executablePath: process.env.PULSE_BROWSER_EXECUTABLE || undefined });
 try {
   for (const [role, width, height] of [['arc-report-desktop', 1234, 1147], ['arc-report-mobile', 430, 1184]]) {
-    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const page = await browser.newPage({ viewport: { width, height }, colorScheme: 'dark', reducedMotion: 'reduce' });
     await page.route('https://preview.invalid/**', route => {
       const path = new URL(route.request().url()).pathname;
       return route.fulfill({ body: web.assets.get(path) || html, contentType: path.endsWith('.js') ? 'application/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html' });
     });
     await page.goto('https://preview.invalid/');
-    await page.locator('.route-table tbody tr').first().waitFor();
+    await selectDarkReportTheme(page);
     const bytes = await page.screenshot(), sha256 = digest(bytes);
     const path = `/demos/${role}-${sha256.slice(0, 12)}.png`;
     writeFileSync(resolve(root, 'public', '.' + path), bytes);
-    assets.push({ role, sourceSha256: reportHash, transform: 'chat-app-viewer-screenshot.v1', renderer: `Chromium ${browser.version()}`, width, height, path, sha256, bytes: bytes.length });
+    assets.push({ role, sourceSha256: reportHash, transform: 'chat-app-viewer-screenshot.v2', theme: 'dark', renderer: `Chromium ${browser.version()}`, width, height, path, sha256, bytes: bytes.length });
     await page.close();
   }
 } finally { await browser.close(); }
