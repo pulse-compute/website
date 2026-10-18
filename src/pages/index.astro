@@ -1,5 +1,6 @@
 ---
 import '../styles/landing.css';
+import { Code } from 'astro:components';
 import landing from '../../.pulse-content/landing.json';
 import ReportDemo from '../components/ReportDemo.astro';
 const prefix = `/${landing.prefix}/`;
@@ -8,21 +9,21 @@ const repository = 'https://github.com/pulse-compute/pulse';
 <!doctype html><html lang="en"><head>
 <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />{process.env.PULSE_SITE_PRODUCTION !== '1' && <meta name="robots" content="noindex, nofollow" />}
-<meta name="description" content="Pulse — Write TypeScript. Compile to Wasm. Understand what you built." />
+<meta name="description" content="Pulse — Build what you intend. Know what will run. Ship with evidence." />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <title>Pulse — TypeScript to Wasm, without the guesswork</title>
 </head><body>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-nav"><div class="shell nav-inner">
 <a href="/" class="logo" aria-label="Pulse home"><svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M2 15h6l3-8 5 15 3-10 2 3h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>pulse<span class="compute">compute</span></a>
-<nav class="nav-links" aria-label="Primary"><a href="#report">Report</a><a href="#development">How it works</a><a href="#get-started">Get started</a><a href={prefix + 'getting-started/'}>Docs ↗</a></nav>
+<nav class="nav-links" aria-label="Primary"><a href={prefix + 'examples/'}>Examples</a><a href="#development">How it works</a><a href="#get-started">Get started</a><a href={prefix + 'getting-started/'}>Docs ↗</a></nav>
 <div class="nav-actions"><span class="version">{landing.versionLabel}</span><a class="nav-github" href="https://github.com/pulse-compute/pulse" target="_blank" rel="noopener" aria-label="Pulse on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.56.1.76-.24.76-.54v-2.1c-3.1.67-3.75-1.31-3.75-1.31-.51-1.29-1.24-1.63-1.24-1.63-1.01-.69.08-.68.08-.68 1.12.08 1.71 1.15 1.71 1.15 1 .1.76 2.2 3.37 1.56.1-.73.4-1.24.73-1.52-2.48-.28-5.09-1.24-5.09-5.48 0-1.21.43-2.2 1.14-2.98-.11-.28-.5-1.4.11-2.93 0 0 .93-.3 3.05 1.13a10.6 10.6 0 0 1 5.55 0c2.12-1.43 3.05-1.13 3.05-1.13.61 1.53.23 2.65.11 2.93.71.78 1.13 1.77 1.13 2.98 0 4.25-2.61 5.2-5.1 5.48.42.36.8 1.07.8 2.15V22c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg></a><a href="#get-started" class="nav-cta">Start building <span aria-hidden="true">↗</span></a></div>
 </div></header>
 <main id="main">
 <section class="hero" aria-labelledby="hero-heading"><div class="hero-grid" aria-hidden="true"></div><div class="shell hero-content">
 {landing.mode !== 'published' && <p class="hero-preview">Unreleased source preview</p>}
 <div class="hero-kicker"><span class="live" aria-hidden="true"></span> OPEN SOURCE · TYPESCRIPT → WASM</div>
-<h1 id="hero-heading"><span>Write TypeScript.</span><span>Compile to Wasm.</span><span class="accent">Understand what you built.</span></h1>
+<h1 id="hero-heading"><span>Build what you intend.</span><span>Know what will run.</span><span class="accent">Ship with evidence.</span></h1>
 <p class="hero-deck">Familiar code. Explicit execution targets. And compiler-backed insight into the application you actually ship.</p>
 <div class="hero-actions"><a class="btn primary" href="#report">See the proof <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="btn secondary" href="#get-started">Get started <span aria-hidden="true">↗</span></a></div>
 <div class="hero-tools" aria-label="Pulse developer tools">
@@ -42,7 +43,7 @@ const repository = 'https://github.com/pulse-compute/pulse';
     <div class="statement-list"><div class="statement"><span class="n">01</span><span><strong>TypeScript first.</strong> One canonical application contract.</span></div><div class="statement"><span class="n">02</span><span><strong>Explicit target.</strong> You choose the host and execution profile.</span></div><div class="statement"><span class="n">03</span><span><strong>Clear boundaries.</strong> Unsupported Native source produces diagnostics.</span></div></div>
   </div>
   <div class="editor"><div class="editor-bar"><div class="editor-path">src/index.ts</div><span class="editor-meta">TYPESCRIPT</span></div>
-    <pre tabindex="0" aria-label="Selected-source Hello JSON handler"><code>{landing.example.code}</code></pre>
+    <Code code={landing.example.code} lang="ts" theme="github-dark-high-contrast" tabindex="0" aria-label="Selected-source Hello JSON handler" />
     <a class="editor-source" href={prefix + 'examples/01-hello-json/#handler'}>Hello JSON · selected source ↗</a>
     <fieldset class="editor-status target-switch"><legend class="minor">TARGET PROFILE · EXPLORE EXPLICIT CHOICES</legend>
       <label class="target-choice"><input id="target-native" type="radio" name="target" value="native" checked />{landing.targets[0].label} / Native Wasm</label>

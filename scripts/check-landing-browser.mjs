@@ -10,6 +10,30 @@ let browser;
 async function session(options) {
   const result = await createBrowserContext(options); browser = result.browser; return result.context;
 }
+async function assertTabsReachable(page) {
+  for (const id of ['tab-report', 'tab-compare']) {
+    assert.equal(await page.locator('#' + id).evaluate(node => {
+      const r = node.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return r.width > 0 && r.height > 0 && x >= 0 && x < innerWidth && y >= 0 && y < innerHeight
+        && node.contains(document.elementFromPoint(x, y));
+    }), true, `${id} must remain visible and unobstructed`);
+  }
+}
+async function assertCodeContrast(page) {
+  const ratios = await page.locator('.editor pre').evaluate(pre => {
+    const rgb = value => value.match(/[\d.]+/g).slice(0,3).map(Number);
+    const luminance = values => values.map(v => v / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+      .reduce((n, v, i) => n + v * [.2126, .7152, .0722][i], 0);
+    let background = pre;
+    while (getComputedStyle(background).backgroundColor === 'rgba(0, 0, 0, 0)') background = background.parentElement;
+    const bg = luminance(rgb(getComputedStyle(background).backgroundColor));
+    return [pre, ...pre.querySelectorAll('span')].filter(n => n.textContent.trim()).map(n => {
+      const fg = luminance(rgb(getComputedStyle(n).color));
+      return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05);
+    });
+  });
+  assert.ok(ratios.length > 5 && ratios.every(r => r >= 4.5), `Code contrast below 4.5: ${Math.min(...ratios)}`);
+}
 try {
   for (const width of [1440, 768, 390, 320]) {
     console.log(`Checking landing at ${width}px`);
@@ -41,8 +65,19 @@ try {
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
       await page.screenshot({ path: fileURLToPath(new URL(`../.pulse-site-preview/landing-compare-${width}.png`, import.meta.url)), fullPage: true });
     }
+    await assertTabsReachable(page);
+    for (let round = 0; round < 2; round++) {
+      await reportTab.click(); await assertTabsReachable(page);
+      await compare.click(); await page.locator('.compare-smallprint').scrollIntoViewIfNeeded();
+      await assertTabsReachable(page);
+    }
+    await page.goto('https://proof.invalid/#compare-stage');
+    await assertTabsReachable(page);
+    assert.equal(await compare.getAttribute('aria-selected'), 'true');
     await compare.focus(); await page.keyboard.press('Home');
     assert.equal(await reportTab.getAttribute('aria-selected'), 'true');
+    await assertCodeContrast(page);
+    assert.equal(await page.locator('.editor pre').textContent(), landing.example.code);
     await page.locator('#target-node').check();
     assert.ok(await page.locator('.node-profile').isVisible());
     assert.equal(await page.locator('.native-profile').isVisible(), false);
@@ -93,6 +128,28 @@ try {
       await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
       await page.screenshot({ path: fileURLToPath(new URL(`../.pulse-site-preview/landing-${width}.png`, import.meta.url)), fullPage: true });
     }
+    const standalone = await ctx.newPage();
+    standalone.on('pageerror', error => errors.push(error.message));
+    const response = await standalone.goto('https://proof.invalid' + report);
+    assert.equal(response.status(), 200); assert.match(response.headers()['content-type'], /text\/html/);
+    await standalone.getByRole('heading', { name: /Route inventory/ }).waitFor();
+    await standalone.locator('.route-table tbody tr').first().waitFor();
+    assert.notEqual(await standalone.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)', 'standalone CSS applied');
+    await standalone.getByRole('searchbox', { name: 'Search routes, handlers or bindings' }).fill('no-such-route');
+    await standalone.waitForFunction(() => document.querySelectorAll('.route-table tbody tr').length === 0);
+    await standalone.close();
+    const opened = ctx.waitForEvent('page');
+    await page.getByRole('link', { name: 'Open standalone fixture' }).click();
+    const linked = await opened; await linked.waitForLoadState();
+    assert.equal(new URL(linked.url()).pathname, report);
+    await linked.locator('.route-table tbody tr').first().waitFor(); await linked.close();
+    await page.locator('#open-report').click();
+    const fallbackOpened = ctx.waitForEvent('page');
+    await page.locator('.modal-fallback').click();
+    const fallback = await fallbackOpened; await fallback.waitForLoadState();
+    assert.equal(new URL(fallback.url()).pathname, report);
+    await fallback.locator('.route-table tbody tr').first().waitFor(); await fallback.close();
+    await page.locator('#close-report').click();
     assert.deepEqual(errors, [], 'landing/fixture runtime errors');
     await ctx.close(); await browser.close();
   }
@@ -103,6 +160,10 @@ try {
   for (const id of ['report-stage', 'compare-stage', 'development', 'get-started']) assert.ok(await page.locator('#' + id).isVisible(), `${id}: no-JS reading`);
   await page.locator('#tab-compare').click();
   assert.equal(new URL(page.url()).hash, '#compare-stage');
+  await assertTabsReachable(page);
+  await assertCodeContrast(page);
+  await page.locator('#tab-report').click(); await assertTabsReachable(page);
+  await page.locator('#tab-compare').click(); await assertTabsReachable(page);
   await page.locator('.removed-row summary').click(); assert.ok(await page.locator('.removed-detail').isVisible());
   await page.locator('#target-node').check(); assert.ok(await page.locator('.node-profile').isVisible());
   assert.equal(await page.locator('#copy-command').isVisible().catch(() => false), false);
