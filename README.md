@@ -23,14 +23,18 @@ commit can be replayed only if it has the same reviewed Pulse source; moving
 back to a different product release requires explicit source review. The initial
 saved-snapshot rollback remains separately bound to its reviewed snapshot.
 
-The renderer's `source-lock.json`, route baseline and recovery plan still describe
-beta.7. They are historical rendering/recovery inputs, **not a beta.9 production
-candidate**. Beta.9 lacks `release/documentation-sources.json`; the legacy importer
-supports only the captured beta.7 SHA. Before activation, a focused source-import
-update must support and pin beta.9 and validate its routes/version catalog.
-Reconcile the existing backup's actual inventory and release receipts as well;
-never relabel a beta.7 snapshot or rebuild historical bytes to claim beta.9 proof.
-`maintenance prepare` rejects a backup without the reviewed production source.
+The renderer's `source-lock.json` now selects this exact beta.9 release.
+A bounded adapter covers beta.9's missing `release/documentation-sources.json`;
+it accepts only the audited immutable SHA. The source/route baseline records
+82 pages, 1,082 original content anchors, seven assets and two aliases. The
+rendered moving alias also retains 41 beta.7 historical-anchor links. Eight
+version links come from beta.9's released catalog; beta.5 stays absent.
+
+The recovery plan still describes the original beta.7 snapshot. Reconcile
+Nathan's existing backup's actual inventory and release receipts separately;
+never relabel that snapshot or rebuild historical bytes to claim beta.9 proof.
+`maintenance prepare` still rejects a backup without the reviewed production
+source. Source alignment does not supply storage preservation or cutover evidence.
 
 The remaining owner sequence is:
 
@@ -38,7 +42,7 @@ The remaining owner sequence is:
    the existing saved snapshot with `maintenance.mjs verify`; no new capture is
    requested. If it is not the supported snapshot format, reconcile its actual
    bytes/metadata with that format before generating any approval.
-2. Complete the beta.9 import and receipt alignment above. Use
+2. Complete the existing-backup receipt alignment above. Use
    `maintenance.mjs prepare` with that verified existing snapshot to produce a
    proposal. Review the exact receipt hashes and single-writer record, then merge
    the separate activation configuration. Never fill these fields with examples.
@@ -109,8 +113,8 @@ That link pins the WEB-00 implementation packet; its [PR is #248](https://github
 
 ## Selected source
 
-`source-lock.json` pins published `v1.0.0-beta.7` at
-`be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb`. Website builds use a separate,
+`source-lock.json` pins published `v1.0.0-beta.9` at
+`fda16de1b3520c65cc62574878727e753ade850c`. Website builds use a separate,
 ignored checkout and derived content. There is no editable documentation mirror.
 The lock contract and production versus preview requirements are defined in
 WEB-00; the WEB-02 procedure below defines importer validation.
@@ -118,10 +122,10 @@ WEB-00; the WEB-02 procedure below defines importer validation.
 ## Source import and renderer
 
 Astro 7.3.8 and Starlight 0.42.6 render the approved source map without an editable
-Markdown mirror. WEB-02 imports all 83 published beta.7 pages and seven assets,
+Markdown mirror. The importer selects all 82 beta.9 pages and seven assets,
 records Git/blob/hash provenance, resolves source-relative links, retains legacy
 anchors and supports explicitly labeled unreleased previews at `/preview/`.
-The released source lock remains beta.7. Generated content and source caches stay
+The released source lock is beta.9. Generated content and source caches stay
 ignored; no published exact-version tree is rebuilt.
 
 The [WEB-02 source import procedure and evidence](https://github.com/pulse-compute/pulse/blob/12b6f70dc6dbbbdb1dfd2b7503716d7d98b1c66c/docs/internal/web02/README.md)
@@ -139,6 +143,28 @@ Alternatively set `PULSE_SOURCE_DIR` to a clean checkout at the locked full SHA.
 Run `npm run build`, `npm run check`, `npm test`, `npm run verify:import`,
 `npm run verify:proof` and `npm run test:browser`; see the canonical procedure
 for baseline comparison, browser prerequisites and native-contract preview mode.
+
+### Reproducing the source baseline
+
+`tests/fixtures/beta9-baseline.json` is a canonical-source/renderer capture, not
+an importer-generated expectation or a production storage receipt. The historical
+`beta7-anchors.json` projects the original WEB-00 inventory for retirement checks.
+Import and frontend validation read these as data and never execute Pulse code.
+To audit the current baseline against a clean, trusted checkout of the exact
+beta.9 SHA, without changing that checkout or installing its dependencies:
+
+```bash
+node scripts/capture-source-baseline.cjs --source /path/to/trusted/pulse-beta9 --out tests/fixtures/beta9-baseline.json --check
+```
+
+This developer-only audit executes that trusted checkout's canonical renderer
+and validates its seven retained archive trees locally. It does not verify
+production storage. Routine `verify:import`, `verify:proof` and `verify:docs`
+default to the checked-in beta.9 baseline; `PULSE_BASELINE` can explicitly select
+another audited baseline and must match the selected source. The source cache is
+disposable: on an existing beta.7 setup, fetch/check out the exact beta.9 tag in
+that separate cache, or supply `PULSE_SOURCE_DIR` at the locked SHA.
+
 ## Full landing
 
 WEB-03 implements the v5 landing with responsive report screenshots, an on-demand
@@ -158,13 +184,13 @@ mobile/keyboard/modal/no-JS checks, alongside the source/docs checks above.
 WEB-04 classifies every public page into seven navigation sections, enables static
 Pagefind search, retains native mobile navigation and light/dark/automatic themes,
 and adds source/version labels with exact-release links. Maintainer pages stay
-directly readable but outside navigation/search. Current-source previews explain
-all 39 retired beta.7 anchors through explicit historical links.
+directly readable but outside navigation/search. The selected beta.9 pages and retired-page alias explain
+all 41 retired beta.7 anchors through explicit historical links.
 
 The [WEB-04 documentation UX procedure](https://github.com/pulse-compute/pulse/blob/08612cecdfecf37f075edaa29646aeb46c4497cf/docs/internal/web04/README.md)
 owns baseline selection, version-catalog maintenance, retirement decisions and
 validation ([companion PR #257](https://github.com/pulse-compute/pulse/pull/257)).
-Run `npm run verify:docs` with its canonical baseline inputs and
+Run `npm run verify:docs` with the retained beta.9 baseline and
 `npm run test:docs` for full search-corpus and responsive/keyboard/theme/no-JS checks.
 `npm run build` clears disposable output before rendering; it never copies
 historical version trees into the new artifact.

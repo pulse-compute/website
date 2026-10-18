@@ -13,10 +13,10 @@ const lock = read('source-lock.json');
 const catalog = validateVersionLinks(read('src/data/version-links.json'), lock, receipt.versionCatalog);
 if (receipt.mode === 'published') assert.ok(receipt.versionCatalog, 'Missing published version catalog provenance');
 const policy = read('src/data/retired-anchors.json');
-if (!process.env.PULSE_BASELINE) throw new Error('Set PULSE_BASELINE to the canonical WEB-00 published-beta7.json capture in a separate Pulse checkout');
-const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE), 'utf8'));
-assert.equal(policy.publishedCommit, baseline.sourceCommit);
-assert.equal(policy.archiveSegment, `v${baseline.releaseVersion}`);
+const baseline = read(process.env.PULSE_BASELINE || 'tests/fixtures/beta9-baseline.json');
+const history = read('tests/fixtures/beta7-anchors.json');
+assert.equal(policy.publishedCommit, history.sourceCommit);
+assert.equal(policy.archiveSegment, `v${history.releaseVersion}`);
 assert.equal(policy.schemaVersion, 'pulse.website-retired-anchors.v1');
 const sidebar = docsNavigation(receipt);
 const expected = sidebar.flatMap((section) => section.items.map((item) => item.link)).sort();
@@ -42,14 +42,14 @@ for (const page of receipt.pages) {
   if (page.hiddenInNavigation) assert.equal(findAll(document, (node) => ['prev', 'next'].includes(attribute(node, 'rel'))).length, 0, 'maintainer page must not join public pagination');
   assert.equal(new Set(ids(document)).size, ids(document).length, `${page.route}: duplicate IDs`);
 }
-const oldPages = new Map(baseline.pages.map((page) => [page.source, page]));
+const oldPages = new Map(history.pages.map((page) => [page.source, page]));
 for (const entry of policy.entries) {
   const old = oldPages.get(entry.source);
   assert.equal(entry.route, old.route);
   assert.ok(entry.anchors.every((anchor) => old.anchors.includes(anchor)), 'Retirement has no original anchor');
   assert.equal(new Set(entry.anchors).size, entry.anchors.length);
   assert.ok(['section-retired', 'page-retired'].includes(entry.kind));
-  if (receipt.mode !== 'published') {
+  if (receipt.commit !== history.sourceCommit) {
     const document = documents.get(entry.route) || parseHtml(readFileSync(resolve(root, 'dist', receipt.prefix, entry.route, 'index.html'), 'utf8'));
     for (const anchor of entry.anchors) {
       assert.ok(ids(document).includes(anchor), `${entry.route}#${anchor}: missing retirement anchor`);
@@ -57,23 +57,18 @@ for (const entry of policy.entries) {
     }
   }
 }
-if (receipt.mode === 'published') {
-  assert.equal(receipt.commit, baseline.sourceCommit);
-  for (const page of baseline.pages) assert.deepEqual(ids(content(documents.get(page.route))), page.anchors, `${page.route}: published anchor parity`);
-} else {
-  if (!process.env.PULSE_CURRENT_BASELINE) throw new Error('Preview checks require PULSE_CURRENT_BASELINE for explicit source-change coverage');
-  const current = JSON.parse(readFileSync(resolve(process.env.PULSE_CURRENT_BASELINE), 'utf8'));
-  assert.equal(current.sourceCommit, policy.comparisonCommit);
-  for (const page of current.pages) {
-    const document = documents.get(page.route); assert.ok(document, `${page.route}: missing current page`);
-    const historical = policy.entries.find((entry) => entry.source === page.source)?.anchors || [];
-    assert.deepEqual(ids(content(document)).filter((id) => !historical.includes(id)), page.anchors, `${page.route}: source-change parity`);
-  }
-  const currentSources = new Map(current.pages.map((page) => [page.source, page]));
-  for (const old of baseline.pages) {
-    const missing = old.anchors.filter((anchor) => !currentSources.get(old.source)?.anchors.includes(anchor));
-    if (missing.length) assert.deepEqual(policy.entries.find((entry) => entry.source === old.source)?.anchors, missing, `${old.route}: unmapped source retirement`);
-  }
-  assert.equal(receipt.pages.length, current.pages.length, 'Preview source eligibility differs from current baseline');
+const current = receipt.mode === 'published' ? baseline : read(process.env.PULSE_CURRENT_BASELINE || 'tests/fixtures/beta9-baseline.json');
+assert.equal(receipt.commit, current.sourceCommit);
+assert.equal(policy.comparisonCommit, current.sourceCommit);
+for (const page of current.pages) {
+  const document = documents.get(page.route); assert.ok(document, `${page.route}: missing selected page`);
+  const historical = policy.entries.find((entry) => entry.source === page.source)?.anchors.filter((anchor) => !page.anchors.includes(anchor)) || [];
+  assert.deepEqual(ids(content(document)), [...page.anchors, ...historical], `${page.route}: selected-source and retirement parity`);
 }
+const currentSources = new Map(current.pages.map((page) => [page.source, page]));
+for (const old of history.pages) {
+  const missing = old.anchors.filter((anchor) => !currentSources.get(old.source)?.anchors.includes(anchor));
+  if (missing.length) assert.deepEqual(policy.entries.find((entry) => entry.source === old.source)?.anchors, missing, `${old.route}: unmapped source retirement`);
+}
+assert.equal(receipt.pages.length, current.pages.length, 'Source eligibility differs from canonical baseline');
 console.log(`Verified docs UX: ${receipt.pages.length} pages, ${publicPages.length} public navigation/search pages, ${sidebar.length} sections, ${catalog.versions.length} exact-version links and ${policy.entries.reduce((sum, entry) => sum + entry.anchors.length, 0)} explicit retired-anchor decisions.`);

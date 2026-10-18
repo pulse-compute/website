@@ -10,6 +10,18 @@ export const beta7Contract = {
   routeAliases: { 'alpha-scope/': 'preview-scope/' }, hiddenPrefixes: ['docs/maintainers/'],
   assetPolicy: 'eligible-documentation-non-markdown',
 };
+export const beta9Commit = 'fda16de1b3520c65cc62574878727e753ade850c';
+// Audited against the released canonical source/renderer inventory retained in
+// tests/fixtures/beta9-baseline.json. Never applies to another or preview SHA.
+export const beta9Contract = {
+  ...beta7Contract,
+  routeAliases: { ...beta7Contract.routeAliases, 'maintainers/compiler-efficiency-p01/': 'maintainers/testing/' },
+};
+export function legacyContract(commit, preview = false) {
+  if (!preview && commit === beta7Commit) return { kind: 'beta7-adapter', contract: beta7Contract };
+  if (!preview && commit === beta9Commit) return { kind: 'beta9-adapter', contract: beta9Contract };
+  throw new Error('Source contract missing; legacy adapters support only the captured beta.7 and beta.9 commits');
+}
 export function safePath(value, { route = false } = {}) {
   if (typeof value !== 'string' || (!route && !value) || !/^[\p{L}\p{N}_.\/-]*$/u.test(value)
       || value.startsWith('/') || (route && value && !value.endsWith('/'))

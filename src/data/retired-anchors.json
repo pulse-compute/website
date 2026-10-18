@@ -1,7 +1,7 @@
 {
   "schemaVersion": "pulse.website-retired-anchors.v1",
   "publishedCommit": "be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb",
-  "comparisonCommit": "05e926830d940d53f08ebd5867ac939b9b291d6d",
+  "comparisonCommit": "fda16de1b3520c65cc62574878727e753ade850c",
   "archiveSegment": "v1.0.0-beta.7",
   "entries": [
     {
@@ -11,6 +11,15 @@
       "reason": "This historical section was removed during source documentation consolidation.",
       "anchors": [
         "contributing-documentation"
+      ]
+    },
+    {
+      "source": "docs/contributing/package-lowerer-contract.md",
+      "route": "contributing/package-lowerer-contract/",
+      "kind": "section-retired",
+      "reason": "These beta.7 section headings changed in the released beta.9 documentation.",
+      "anchors": [
+        "application-promise-versus-internal-protocol"
       ]
     },
     {
@@ -73,6 +82,15 @@
       "reason": "This historical section was removed during source documentation consolidation.",
       "anchors": [
         "jwt-and-crypto-proof-seals"
+      ]
+    },
+    {
+      "source": "docs/packages/README.md",
+      "route": "packages/",
+      "kind": "section-retired",
+      "reason": "These beta.7 section headings changed in the released beta.9 documentation.",
+      "anchors": [
+        "extension-and-provider-boundary-in-100-beta7"
       ]
     }
   ]

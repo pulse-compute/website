@@ -26,19 +26,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run source:fetch
-      - name: Canonical route baseline (data only)
-        run: |
-          mkdir -p .pulse-content
-          git init .pulse-site-preview
-          git -C .pulse-site-preview remote add origin https://github.com/pulse-compute/pulse.git
-          git -C .pulse-site-preview fetch --filter=blob:none --depth=1 origin 8d43f1679529772c4387924f7bfc2e85958a00be
-          git -C .pulse-site-preview show 8d43f1679529772c4387924f7bfc2e85958a00be:docs/internal/web00/published-beta7.json > .pulse-content/baseline.json
       - run: npm test
       - run: npm run check
       - run: npm run build
       - run: npm run verify:import && npm run verify:proof && npm run verify:landing && npm run verify:docs
         env:
-          PULSE_BASELINE: .pulse-content/baseline.json
+          PULSE_BASELINE: tests/fixtures/beta9-baseline.json
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser && npm run test:landing && npm run test:docs
       - run: npm run artifact:seal

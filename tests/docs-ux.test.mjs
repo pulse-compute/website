@@ -39,3 +39,17 @@ test('retired sections are explicit archive lookups and do not replace retained 
   assert.ok(html.includes('data-pagefind-ignore'));
   assert.equal(retiredSections('docs/getting-started.md', new Set()), '');
 });
+
+test('beta.9 retirement decisions account for every missing historical anchor without replacing current IDs', () => {
+  const old = read('fixtures/beta7-anchors.json'), current = read('fixtures/beta9-baseline.json'), policy = read('../src/data/retired-anchors.json');
+  assert.equal(policy.publishedCommit, old.sourceCommit); assert.equal(policy.comparisonCommit, current.sourceCommit);
+  const missing = old.pages.flatMap((page) => {
+    const selected = current.pages.find((p) => p.source === page.source);
+    const anchors = page.anchors.filter((anchor) => !selected?.anchors.includes(anchor));
+    return anchors.length ? [{ source: page.source, route: page.route, anchors, kind: selected ? 'section-retired' : 'page-retired' }] : [];
+  });
+  assert.deepEqual(policy.entries.map(({source,route,anchors,kind}) => ({source,route,anchors,kind})), missing);
+  assert.equal(missing.reduce((sum, entry) => sum + entry.anchors.length, 0), 41);
+  assert.ok(catalog.versions.some((entry) => entry.version === '1.0.0-beta.8' && entry.status === 'archived'));
+  assert.ok(catalog.versions.some((entry) => entry.version === '1.0.0-beta.7' && entry.status === 'archived'));
+});

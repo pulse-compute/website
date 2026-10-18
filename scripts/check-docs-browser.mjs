@@ -95,7 +95,7 @@ try {
   await page.locator('#starlight__sidebar').getByText('Guides', { exact: true }).click();
   await page.locator('#starlight__sidebar').getByRole('link', { name: 'Project lifecycle', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, prefix + 'guides/project-lifecycle/');
-  if (receipt.mode !== 'published') {
+  if (receipt.commit === policy.comparisonCommit) {
     for (const entry of policy.entries) {
       const response = await page.goto(`https://proof.invalid${prefix}${entry.route}`);
       assert.equal(response.status(), 200);
