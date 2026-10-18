@@ -234,8 +234,10 @@ HTML/images get new content-derived URLs; delivery does not delete old published
 objects. Internal `arc-report` roles remain stable.
 
 Before deploying the renamed fixture, review the retained build's new script
-hashes and its new demo URL against the active root/demo CSP selection. The
-supplied VCL's exact old demo-path guard does not automatically cover a new URL.
+hashes against the active root/demo CSP allowlists. The supplied VCL selects
+the demo policy for HTML files under `/demos/`, including nested paths, without
+requiring filename updates. This wildcard changes policy selection only; it
+does not authorize new inline scripts or styles.
 The delivery artifact's policy export supplies exact candidate values; this copy
 change does not activate a CDN policy.
 
