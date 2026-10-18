@@ -4,6 +4,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir, devNull } from 'node:os';
 import { createHash } from 'node:crypto';
 import { cutoverGate } from './cutover.mjs';
+import { originExactProof } from './owner-handoff.mjs';
 import { hash, json, safePath, cache, verifyArtifact, readJson } from './artifact.mjs';
 export function validateConfig(config) {
   if (config.schemaVersion !== 'pulse.website-deployment.v1' || config.repository !== 'pulse-compute/website'
@@ -161,6 +162,7 @@ export async function retry(operation, { attempts = 4, delay = (ms) => new Promi
   throw error;
 }
 export async function exactProof(candidate, config, adapter) {
+  if (config.cutover?.schemaVersion === 'pulse.website-cutover.v3') return originExactProof(candidate, config, adapter);
   const version = candidate.manifest.source.releaseVersion, approved = config.exactReleases[version];
   if (!approved || approved.sourceCommit !== candidate.manifest.source.commit || !/^[a-f0-9]{64}$/.test(approved.receiptSha256 || '')
       || approved.receiptPath !== `deployments/exact/v${version}.json`) throw new Error('Exact release has no reviewed preservation receipt; complete WEB-06 recovery');

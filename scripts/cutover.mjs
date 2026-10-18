@@ -1,8 +1,10 @@
+import { ownerHandoff } from './owner-handoff.mjs';
 // These records are human-reviewed configuration, never populated by CI.
 const sha = (value) => /^[a-f0-9]{64}$/.test(value || '');
 const evidence = (value) => value && sha(value.sha256) && /^https:\/\/github\.com\/pulse-compute\/(website|pulse)\/actions\/runs\/[1-9][0-9]*$/.test(value.run || '');
 export function cutoverGate(config) {
   const record = config.cutover;
+  if (record?.schemaVersion === 'pulse.website-cutover.v3') return ownerHandoff(config);
   if (record?.schemaVersion === 'pulse.website-cutover.v2') {
     if (record.mode !== 'maintenance-window' || record.status !== 'approved'
         || record.downtimeAccepted !== true || record.backupSaved !== true
