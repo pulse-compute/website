@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 
 const read = name => readFileSync(new URL(`../infra/fastly/${name}.vcl`, import.meta.url), 'utf8');
 const digest = text => createHash('sha256').update(text).digest('hex');
+const policy = JSON.parse(readFileSync(new URL('../infra/fastly/response-policy.owner-2026-10-18.json', import.meta.url)));
 // Owner-supplied 2026-10-18 text, with a terminal LF. Protect the narrow
 // CSP-only scope; these are source-preservation checks, not VCL execution.
 test('issue 19 preserves supplied routing, backend, fetch/cache and error handling', () => {
@@ -13,6 +14,25 @@ test('issue 19 preserves supplied routing, backend, fetch/cache and error handli
     vcl_fetch: '6a707b2209e3da1becab3f8064605cef7de2fc88ee5ec94a5e91f64be615a707',
     vcl_error: '7556a8aa3cac7f4106407fabf9a2937cf2a40b069e13585326196cab5d2fd98f',
   })) assert.equal(digest(read(name)), expected, `${name}: change outside CSP repair`);
+});
+
+test('delivery uses the supplied policy values, which cover the immutable demo bytes', () => {
+  const assignments = [...read('vcl_deliver').matchAll(/set resp\.http\.Content-Security-Policy = "([^"]+)";/g)].map(match => match[1]);
+  assert.deepEqual(assignments, [policy.demoContentSecurityPolicy, policy.contentSecurityPolicy]);
+  assert.equal(policy.demoContentSecurityPolicy,
+    policy.contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
+  const demo = readFileSync(new URL('../public/demos/arc-report-769a1e5d7f92.html', import.meta.url), 'utf8');
+  assert.equal(digest(demo), '769a1e5d7f92fd72a96d0b2aec29a55b519f1a2eb0e06c36146953b8943b5b74');
+  for (const [tag, directive] of [['script', 'script-src'], ['style', 'style-src']]) {
+    const tokens = policy.demoContentSecurityPolicy.split(';').map(part => part.trim()).find(part => part.startsWith(directive + ' '));
+    assert.ok(tokens);
+    if (tag === 'script') assert.doesNotMatch(tokens, /'unsafe-inline'|'unsafe-eval'/);
+    for (const match of demo.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)<\\/${tag}>`, 'g'))) {
+      if (!match[2] || /type="application\/json"/.test(match[1])) continue;
+      const token = `'sha256-${createHash('sha256').update(match[2]).digest('base64')}'`;
+      assert.ok(tokens.includes(token), `${tag} block missing from supplied CSP`);
+    }
+  }
 });
 
 test('delivery changes only CSP, guarded by the existing original path, status and 404 marker', () => {
