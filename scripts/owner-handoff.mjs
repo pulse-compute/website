@@ -1,5 +1,19 @@
 import { hash, cache, safePath, json } from './artifact.mjs';
 import { extname } from 'node:path';
+import { readFileSync } from 'node:fs';
+const writerRetirement = JSON.parse(readFileSync(new URL('../pulse-writer-retirement.json', import.meta.url)));
+
+export function previousWriterIdentity(record = writerRetirement) {
+  if (record.schemaVersion !== 'pulse.documentation-writer-retirement.v1'
+      || record.repository !== 'pulse-compute/pulse' || record.sourceRetirementBranch !== 'latest'
+      || record.previousWorkflow?.id !== 328773030
+      || record.previousWorkflow.path !== '.github/workflows/documentation-deploy.yml'
+      || record.previousWorkflow.identityEvidence !== 'https://github.com/pulse-compute/pulse/actions/runs/37858976410'
+      || record.historicalRefs !== 'may-still-contain-writer'
+      || record.dispatchRequirement !== 'live-disabled-and-idle' || record.absencePolicy !== 'reject'
+      || record.replacementRepository !== 'pulse-compute/website') throw new Error('Invalid reviewed previous-writer identity');
+  return record.previousWorkflow;
+}
 
 // Original Pulse renderer response types, not the new website renderer's types.
 const legacyType = path => ({ '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -24,13 +38,17 @@ export function ownerHandoff(config) {
 // Read-only live gate; owner attestation never asserts a completed drain check.
 export async function verifyPreviousWriterIdle(config, fetcher = fetch) {
   ownerHandoff(config);
-  const base = 'https://api.github.com/repos/pulse-compute/pulse/actions/workflows/documentation-deploy.yml';
+  const identity = previousWriterIdentity();
+  // Numeric identity survives source-file removal. Deleting latest does not
+  // disable main, tags, historical refs or already-created runs.
+  const base = `https://api.github.com/repos/pulse-compute/pulse/actions/workflows/${identity.id}`;
   const read = async (url) => {
     const response = await fetcher(url, { redirect: 'error', signal: AbortSignal.timeout(20000), headers: { Accept: 'application/vnd.github+json' } });
     if (!response.ok) throw new Error(`Previous writer lookup failed: HTTP ${response.status}`);
     return response.json();
   };
   const workflow = await read(base);
+  if (workflow.id !== identity.id || workflow.path !== identity.path) throw new Error('Previous writer identity differs');
   if (!['disabled_manually', 'disabled_inactivity'].includes(workflow.state)) throw new Error('Previous Pulse writer must remain disabled');
   for (const status of ['queued', 'in_progress', 'waiting', 'pending', 'requested']) {
     const runs = await read(`${base}/runs?status=${status}&per_page=1`);
