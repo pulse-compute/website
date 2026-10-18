@@ -43,11 +43,11 @@ test('wrong selected identity or changed policy fails before exporting evidence'
   assert.equal(existsSync(join(f.root, 'out')), false);
 });
 
-test('delivery exports only after authentication and existing upload includes policy outputs', () => {
+test('delivery exports only after authentication and upload uses the dedicated staging directory', () => {
   const command = readFileSync(new URL('../scripts/deliver.mjs', import.meta.url), 'utf8');
   assert.ok(command.indexOf('await verifyBinding(') < command.indexOf('writeDeliveryPolicy(candidate'));
   assert.ok(command.indexOf('retainedApproval(') < command.indexOf('writeDeliveryPolicy(candidate'));
   assert.match(command, /if \(options\['--report'\] && !options\['--legacy-snapshot'\]\) writeDeliveryPolicy/);
   const workflow = readFileSync(new URL('../.github/workflows/website-deploy.yml', import.meta.url), 'utf8');
-  assert.match(workflow, /name: website-delivery-.*\n\s+path: \.pulse-site-preview\//);
+  assert.match(workflow, /name: website-delivery-.*\n\s+path: website-delivery-output\//);
 });

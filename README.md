@@ -217,6 +217,9 @@ artifact's exact `response-policy.json` beside `delivery-report.json` in the
 `website-delivery-<run>-<attempt>` artifact. `response-policy-provenance.json`
 records its file hash, script/style hashes, website/source commits, build,
 candidate digest, phase and verify-only mode; the run summary links these facts.
+Only these three files are staged into the nonhidden `website-delivery-output/`
+directory for upload. Missing expected files fail a successful delivery export;
+available diagnostics can still be retained after a failed delivery.
 This is candidate evidence, not an applied CDN policy or a union with the other
 deployed phase. Storage, public freshness and readiness remain separate results.
 Legacy snapshot restoration omits this export because its restored bytes differ

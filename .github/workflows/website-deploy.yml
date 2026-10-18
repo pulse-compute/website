@@ -111,7 +111,8 @@ jobs:
         with:
           name: website-selection-${{ github.run_id }}-${{ github.run_attempt }}
           path: .pulse-site-preview
-      - if: inputs.durable_digest == ''
+      - id: deliver
+        if: inputs.durable_digest == ''
         name: Deliver retained bytes; recheck run, attempt, source and inventories
         run: |
           if [ -n "$LEGACY_DIGEST" ]; then
@@ -135,7 +136,8 @@ jobs:
           FASTLY_BACKUP_ENDPOINT: ${{ vars.FASTLY_BACKUP_ENDPOINT }}
           FASTLY_BACKUP_ACCESS_KEY_ID: ${{ secrets.FASTLY_BACKUP_ACCESS_KEY_ID }}
           FASTLY_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.FASTLY_BACKUP_SECRET_ACCESS_KEY }}
-      - name: Restore approved durable candidate with current reviewed tooling
+      - id: restore
+        name: Restore approved durable candidate with current reviewed tooling
         if: inputs.durable_digest != ''
         run: |
           mkdir -p .pulse-site-preview
@@ -172,10 +174,18 @@ jobs:
             appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Storage: ${report.storage?.status || 'not-verified'}\n\nPurge: ${report.purge?.status || 'not-requested'}\n\nPublic freshness: ${report.freshness?.status || 'not-verified'}\n\nReadiness: ${report.readiness?.status || 'not-checked'}\n`);
           }
           NODE
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - id: stage_outputs
+        name: Stage only delivery report and policy evidence
         if: always()
+        run: node scripts/stage-delivery-output.mjs
+        env:
+          DELIVERY_SUCCEEDED: ${{ steps.deliver.outcome == 'success' || steps.restore.outcome == 'success' }}
+          LEGACY_DELIVERY: ${{ inputs.legacy_snapshot_digest != '' }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always() && steps.stage_outputs.outputs.staged == 'true'
         with:
           name: website-delivery-${{ github.run_id }}-${{ github.run_attempt }}
-          path: .pulse-site-preview/
-          if-no-files-found: warn
+          path: website-delivery-output/
+          include-hidden-files: false
+          if-no-files-found: error
           retention-days: 90
