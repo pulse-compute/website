@@ -192,8 +192,11 @@ try {
       await standalone.locator(`.nav-link[data-view="${view}"]:visible`).first().click();
       await assertChatAppCopy(standalone);
     }
-    await standalone.locator('#fixture-about').click(); await assertChatAppCopy(standalone);
-    await standalone.locator('#modal-close').click();
+    // The supplied viewer hides its design-details shortcut at narrow widths.
+    if (await standalone.locator('#fixture-about').isVisible()) {
+      await standalone.locator('#fixture-about').click(); await assertChatAppCopy(standalone);
+      await standalone.locator('#modal-close').click();
+    }
     assert.notEqual(await standalone.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)', 'standalone CSS applied');
     await standalone.getByRole('searchbox', { name: 'Search routes, handlers or bindings' }).fill('no-such-route');
     await standalone.waitForFunction(() => document.querySelectorAll('.route-table tbody tr').length === 0);
