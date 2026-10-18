@@ -95,21 +95,26 @@ test('docs requires preserved exact bytes, source and npm binding before writes'
   await f.adapter.put('pulse/v1.2.3/index.html', Buffer.from('changed'), f.exactObjects[0]);
   await assert.rejects(deliver({ ...f, adapter, phase: 'docs', retryOptions: instant }), /Published exact/); assert.equal(writes, 0);
 });
-test('interrupted mutable publication resumes with index last, purge before public checks', async (t) => {
+test('interrupted mutable publication resumes with index last and keeps readiness separate', async (t) => {
   const f = fixture(t); await f.seed(); let interrupted = true; const events = [];
   const adapter = { read: f.adapter.read, put: async (...args) => { events.push(args[0]); if (interrupted && args[0] === 'pulse/versions.json') throw new Error('interruption'); return f.adapter.put(...args); } };
   await assert.rejects(deliver({ ...f, adapter, phase: 'docs', retryOptions: instant }), /interruption/);
   assert.equal(await f.adapter.read('pulse/latest/index.html'), null); interrupted = false;
   await deliver({ ...f, adapter, phase: 'docs', retryOptions: instant, purge: async () => events.push('purge'), publicCheck: async () => events.push('public') });
   assert.equal(events.filter((key) => key.startsWith('pulse/') && !key.includes('deployments/')).at(-1), 'pulse/latest/index.html');
-  assert.deepEqual(events.slice(-2), ['purge', 'public']); assert.equal(await f.adapter.read('pulse/index.html'), null);
+  assert.equal(events.at(-1), 'purge'); assert.ok(!events.includes('public')); assert.equal(await f.adapter.read('pulse/index.html'), null);
   assert.ok(await f.adapter.read('pulse/favicon.svg'), 'docs owns the favicon it references even before a landing update');
 });
-test('purge or public failure cannot report delivery success; same artifact can retry', async (t) => {
-  const f = fixture(t); let checked = false;
-  await assert.rejects(deliver({ ...f, phase: 'landing', retryOptions: instant, purge: async () => { throw new Error('purge failed'); }, publicCheck: async () => { checked = true; } }), /purge failed/); assert.equal(checked, false);
-  await assert.rejects(deliver({ ...f, phase: 'landing', retryOptions: instant, purge: async () => {}, publicCheck: async () => { throw new Error('stale CDN'); } }), /stale CDN/);
-  assert.equal((await deliver({ ...f, phase: 'landing', retryOptions: instant, purge: async () => {}, publicCheck: async () => ({ ok: true }) })).publicReport.ok, true);
+test('purge errors still fail while upload does not run live readiness checks', async (t) => {
+  const f = fixture(t); let probes = 0;
+  const publicCheck = async () => { probes++; throw new Error('stale CDN'); };
+  await assert.rejects(deliver({ ...f, phase: 'landing', retryOptions: instant, purge: async () => { throw new Error('purge failed'); }, publicCheck }), /purge failed/);
+  const report = await deliver({ ...f, phase: 'landing', retryOptions: instant, purge: async () => {}, publicCheck });
+  assert.equal(report.storage.status, 'verified'); assert.equal(report.readiness.status, 'pending');
+  assert.equal(report.freshness.status, 'pending-readiness-check'); assert.equal(probes, 0);
+  await assert.rejects(deliver({ ...f, phase: 'landing', verifyOnly: true, retryOptions: instant, publicCheck }), error => {
+    assert.equal(error.deliveryReport.storage.status, 'verified'); assert.equal(error.deliveryReport.readiness.status, 'failed'); return /stale CDN/.test(error.message);
+  });
 });
 test('rollback reapplies retained mutable bytes without deleting new immutable or exact objects', async (t) => {
   const f = fixture(t); await f.seed(); await deliver({ ...f, phase: 'landing', retryOptions: instant });
@@ -170,11 +175,41 @@ test('CDN purge requires explicit service/token and successful status', async (t
   await assert.rejects(purge(), /return ok/); assert.equal(method, 'POST');
 });
 
-test('active CSP must cover artifact policy before production uploads, including retained policy unions', async (t) => {
+test('separate readiness checks active CSP against the retained artifact policy', async (t) => {
   const f = fixture(t);
   await responsePolicyGate(f.candidate, f.config, async () => new Response(null, { headers: { 'x-served-by': 'cache-test', 'content-security-policy': "default-src 'self'; script-src 'self'; frame-ancestors 'self'" } }));
   await assert.rejects(responsePolicyGate(f.candidate, f.config, async () => new Response(null, { headers: { 'x-served-by': 'cache-test', 'content-security-policy': "default-src 'none'" } })), /CSP lacks/);
   await assert.rejects(responsePolicyGate(f.candidate, f.config, async () => new Response(null)), /missing/);
+});
+
+test('CSP mismatch cannot block verified uploads but fails separate readiness with URL and token', async (t) => {
+  const f = fixture(t); await f.seed(); let probes = 0;
+  const publicCheck = async () => responsePolicyGate(f.candidate, f.config, async () => {
+    probes++;
+    return new Response(null, { headers: { 'x-served-by': 'cache-test', 'content-security-policy': "default-src 'none'" } });
+  }, 'docs');
+  const report = await deliver({ ...f, phase: 'docs', mode: 'manual', publicCheck, retryOptions: instant });
+  assert.equal(probes, 0); assert.equal(report.storage.status, 'verified'); assert.equal(report.readiness.status, 'pending');
+  assert.ok(await f.adapter.read('pulse/latest/index.html'));
+  await assert.rejects(deliver({ ...f, phase: 'docs', verifyOnly: true, publicCheck, retryOptions: instant }), error => {
+    assert.match(error.message, /default-src 'self'; URL: https:\/\/pulsecompute\.io\/latest\//);
+    assert.equal(error.deliveryReport.storage.status, 'verified');
+    assert.equal(error.deliveryReport.readiness.error, error.message); return true;
+  });
+  await assert.rejects(deliver({ ...f, phase: 'landing', mode: 'manual', publicCheck,
+    adapter: { read: async () => null, put: async () => { throw new Error('S3 upload denied'); } }, retryOptions: instant }), /S3 upload denied/);
+});
+
+test('docs readiness checks docs routes only; landing includes the embedded report and rejects redirects', async (t) => {
+  const f = fixture(t), urls = [];
+  const serve = async url => { urls.push(url); return new Response(null, { headers: {
+    'x-served-by': 'cache-test', 'content-security-policy': "default-src 'self'; frame-ancestors 'self'" } }); };
+  await responsePolicyGate(f.candidate, f.config, serve, 'docs');
+  assert.deepEqual(urls, ['https://pulsecompute.io/latest/', 'https://pulsecompute.io/latest/getting-started/']);
+  urls.length = 0;
+  await responsePolicyGate(f.candidate, f.config, serve, 'landing');
+  assert.deepEqual(urls, ['https://pulsecompute.io/', 'https://pulsecompute.io/demos/arc-report-123456789abc.html']);
+  await assert.rejects(responsePolicyGate(f.candidate, f.config, async () => new Response(null, { status: 308 }), 'docs'), /HTTP 308.*https:\/\/pulsecompute.io\/latest/);
 });
 
 test('inventory sorts full paths when a source asset and page share a stem', (t) => {
