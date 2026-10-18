@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sha256 } from './source-import.mjs';
+import { sha256, validateBaselineIdentity } from './source-import.mjs';
 import { parseHtml, findAll, attribute, textContent, content } from '../tests/html.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const receipt = JSON.parse(readFileSync(resolve(root, '.pulse-content/import-manifest.json')));
@@ -66,10 +66,10 @@ assert.deepEqual(html.sort(), ['index.html', '404.html', 'proof/markdown/index.h
 if (receipt.mode === 'published' || process.env.PULSE_BASELINE) {
   const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE || resolve(root, 'tests/fixtures/beta9-baseline.json')), 'utf8'));
   const policy = JSON.parse(readFileSync(resolve(root, 'src/data/retired-anchors.json')));
-  assert.equal(receipt.mode, 'published'); assert.equal(receipt.commit, baseline.sourceCommit); assert.equal(receipt.tree, baseline.sourceTree);
+  validateBaselineIdentity(receipt, baseline);
   const projection = (pages) => pages.map(({ source, route, sha256, hiddenInNavigation, hiddenInSearch }) => ({ source, route, sha256, hiddenInNavigation, hiddenInSearch })).sort((a,b) => a.source.localeCompare(b.source));
   assert.deepEqual(projection(receipt.pages), projection(baseline.pages), 'Source coverage, routes or visibility differs from WEB-00');
-  assert.deepEqual(receipt.assets.map(({ source, route, sha256 }) => ({ source, route, sha256 })), [...baseline.sourceAssets].sort((a,b) => a.source.localeCompare(b.source)));
+  assert.deepEqual(receipt.assets.map(({ source, route, sha256 }) => ({ source, route, sha256 })), baseline.sourceAssets.map(({ source, route, sha256 }) => ({ source, route, sha256 })).sort((a,b) => a.source.localeCompare(b.source)));
   assert.deepEqual(receipt.sourceAliases, baseline.sourceAliases);
   assert.deepEqual(receipt.routeAliases, Object.fromEntries(baseline.routeAliases.map(({route,target}) => [route,target])));
   for (const page of baseline.pages) {

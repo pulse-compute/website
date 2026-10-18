@@ -4,16 +4,19 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseHtml, findAll, attribute, textContent, content } from '../tests/html.mjs';
 
+import { validateBaselineIdentity } from './source-import.mjs';
 const root = new URL('../', import.meta.url);
 const originalProof = JSON.parse(readFileSync(new URL('tests/fixtures/beta7.json', root), 'utf8'));
-const baseline = JSON.parse(readFileSync(new URL('tests/fixtures/beta9-baseline.json', root), 'utf8'));
+const receipt = JSON.parse(readFileSync(new URL('.pulse-content/import-manifest.json', root)));
+const baseline = JSON.parse(readFileSync(process.env.PULSE_BASELINE || process.env.PULSE_CURRENT_BASELINE || new URL('tests/fixtures/beta9-baseline.json', root), 'utf8'));
+validateBaselineIdentity(receipt, baseline);
 const fixture = { ...baseline, pages: originalProof.pages.map((page) => baseline.pages.find((current) => current.source === page.source)) };
 assert.ok(fixture.pages.every(Boolean), 'Selected-release proof page missing');
 const output = new URL('dist/', root);
 const documents = new Map();
 const readPage = (route) => parseHtml(readFileSync(new URL(`${route}index.html`, output), 'utf8'));
 for (const page of fixture.pages) {
-  const route = `latest/${page.route}`;
+  const route = `${receipt.prefix}/${page.route}`;
   const document = readPage(route);
   const body = content(document);
   assert.ok(body, `${route}: Markdown content missing`);

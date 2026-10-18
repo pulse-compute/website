@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { parseHtml, findAll, attribute, textContent, content } from '../tests/html.mjs';
 import { docsNavigation } from './docs-navigation.mjs';
 import { validateVersionLinks } from './version-links.mjs';
+import { validateBaselineIdentity } from './source-import.mjs';
 import { archivedAnchor } from './retired-anchors.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => JSON.parse(readFileSync(resolve(root, file), 'utf8'));
@@ -58,7 +59,7 @@ for (const entry of policy.entries) {
   }
 }
 const current = receipt.mode === 'published' ? baseline : read(process.env.PULSE_CURRENT_BASELINE || 'tests/fixtures/beta9-baseline.json');
-assert.equal(receipt.commit, current.sourceCommit);
+validateBaselineIdentity(receipt, current);
 assert.equal(policy.comparisonCommit, current.sourceCommit);
 for (const page of current.pages) {
   const document = documents.get(page.route); assert.ok(document, `${page.route}: missing selected page`);

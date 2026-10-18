@@ -161,3 +161,19 @@ export function fetchSource(root, lock) {
   if (tag !== lock.commit) throw new Error('Fetched tag does not match source lock');
   execFileSync('git', ['-C', directory, '-c', 'core.hooksPath=/dev/null', 'checkout', '--detach', lock.commit], { stdio: 'inherit' });
 }
+
+// Both baseline kinds bind an exact source; v2 additionally binds native-contract
+// identity and preview/released mode. Historical v1 evidence stays historical.
+export function validateBaselineIdentity(receipt, baseline) {
+  if (!['pulse.website-migration-baseline.v1', 'pulse.website-source-baseline.v2'].includes(baseline.schemaVersion)
+      || baseline.repository !== receipt.repository || baseline.sourceCommit !== receipt.commit
+      || baseline.sourceTree !== receipt.tree || baseline.releaseVersion !== receipt.releaseVersion) {
+    throw new Error('Baseline source identity differs');
+  }
+  if (baseline.schemaVersion === 'pulse.website-source-baseline.v2') {
+    if (baseline.mode !== receipt.mode || baseline.tag !== receipt.tag || receipt.contract.kind !== 'native'
+        || baseline.contract?.sha256 !== receipt.contract.sha256 || baseline.manifest?.sha256 !== receipt.manifest.sha256) {
+      throw new Error('Baseline mode or native contract differs');
+    }
+  } else if (receipt.mode !== 'published') throw new Error('Historical baseline requires its published source');
+}
