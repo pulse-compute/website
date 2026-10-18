@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { writeFileSync, mkdirSync, rmSync, renameSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { beta7Commit, beta7Contract, validateContract, safePath, eligibleDoc, sourceRoute } from './source-contract.mjs';
+import { legacyContract, validateContract, safePath, eligibleDoc, sourceRoute } from './source-contract.mjs';
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const decode = (bytes) => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
 const versionPattern = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$/;
@@ -61,9 +61,9 @@ export function readImport({ source, lock, previewCommit, lockBytes = JSON.strin
     contract = validateContract(JSON.parse(decode(input.bytes)));
     contractReceipt = { kind: 'native', path: contractPath, blob: input.blob, sha256: sha256(input.bytes) };
   } else {
-    if (commit !== beta7Commit || previewCommit) throw new Error('Source contract missing; legacy adapter supports only the captured beta.7 commit');
-    contract = validateContract(beta7Contract);
-    contractReceipt = { kind: 'beta7-adapter', commit: beta7Commit, sha256: sha256(JSON.stringify(contract)) };
+    const legacy = legacyContract(commit, !!previewCommit);
+    contract = validateContract(legacy.contract);
+    contractReceipt = { kind: legacy.kind, commit, sha256: sha256(JSON.stringify(contract)) };
   }
   const prefix = previewCommit ? 'preview' : 'latest';
   const pages = [], assets = [], outputs = new Set();

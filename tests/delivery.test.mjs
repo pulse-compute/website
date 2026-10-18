@@ -236,7 +236,7 @@ test('forward publication rejects stale or absent production source before reads
   assert.equal(production.productionEnabled, false);
   assert.equal(production.productionSource.tag, 'v1.0.0-beta.9');
   productionSourceGate({ manifest: { source: production.productionSource } }, production);
-  assert.throws(() => productionSourceGate({ manifest: { source: JSON.parse(readFileSync(new URL('../source-lock.json', import.meta.url))) } }, production), /Artifact source differs/);
+  assert.throws(() => productionSourceGate({ manifest: { source: { commit: 'be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb', tag: 'v1.0.0-beta.7', releaseVersion: '1.0.0-beta.7' } } }, production), /Artifact source differs/);
   for (const phase of ['landing', 'docs']) for (const source of [undefined, { ...f.config.productionSource, commit: '0'.repeat(40) }]) {
     await assert.rejects(deliver({ ...f, config: { ...f.config, productionSource: source }, phase, mode: 'manual', adapter: { read: () => { calls++; }, put: () => { calls++; } } }), /production source/);
   }

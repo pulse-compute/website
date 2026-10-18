@@ -12,6 +12,7 @@ async function session(options) {
 }
 try {
   for (const width of [1440, 768, 390, 320]) {
+    console.log(`Checking landing at ${width}px`);
     const ctx = await session({ viewport: { width, height: 1000 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     page.setDefaultTimeout(10_000);
@@ -76,7 +77,11 @@ try {
     assert.equal(await page.locator('#report-modal').evaluate((node) => node.open), true, 'inner Escape should leave the outer viewer open');
     await iframe.getByRole('searchbox', { name: 'Search routes, handlers or bindings' }).focus();
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.getElementById('report-modal').open);
+    // dialog.close() clears open before its asynchronous close event restores
+    // focus and scrolling. Wait for that observable cleanup, not just open.
+    await page.waitForFunction(() => !document.getElementById('report-modal').open
+      && !document.body.classList.contains('locked')
+      && document.activeElement === document.getElementById('open-report'));
     assert.ok(await page.locator('#open-report').evaluate((node) => node === document.activeElement), 'restore launcher focus');
     assert.equal(await page.locator('body').evaluate((node) => node.classList.contains('locked')), false);
     const priorLoads = requests.filter((url) => url === report).length;
@@ -91,7 +96,7 @@ try {
     assert.deepEqual(errors, [], 'landing/fixture runtime errors');
     await ctx.close(); await browser.close();
   }
-  const noJs = await session({ javaScriptEnabled: false, viewport: { width: 390, height: 1000 } });
+  const noJs = await session({ javaScriptEnabled: false, viewport: { width: 390, height: 1000 }, reducedMotion: 'reduce' });
   const page = await noJs.newPage(); const requests = [];
   page.on('request', (request) => requests.push(new URL(request.url()).pathname));
   await page.goto('https://proof.invalid/');

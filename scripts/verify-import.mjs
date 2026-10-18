@@ -63,14 +63,18 @@ function scan(dir, prefix = '') {
 scan(dist);
 for (const asset of demos.assets) assert.equal(sha256(readFileSync(resolve(dist, '.' + asset.path))), asset.sha256, `${asset.path}: fixture bytes changed`);
 assert.deepEqual(html.sort(), ['index.html', '404.html', 'proof/markdown/index.html', ...demos.assets.filter((a) => a.path.endsWith('.html')).map((a) => a.path.slice(1)), ...receipt.pages.map((p) => `${receipt.prefix}/${p.route}index.html`), ...Object.keys(receipt.routeAliases).map((r) => `${receipt.prefix}/${r}index.html`)].sort(), 'Unexpected pages or exact-version output');
-if (process.env.PULSE_BASELINE) {
-  const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE), 'utf8'));
+if (receipt.mode === 'published' || process.env.PULSE_BASELINE) {
+  const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE || resolve(root, 'tests/fixtures/beta9-baseline.json')), 'utf8'));
+  const policy = JSON.parse(readFileSync(resolve(root, 'src/data/retired-anchors.json')));
   assert.equal(receipt.mode, 'published'); assert.equal(receipt.commit, baseline.sourceCommit); assert.equal(receipt.tree, baseline.sourceTree);
   const projection = (pages) => pages.map(({ source, route, sha256, hiddenInNavigation, hiddenInSearch }) => ({ source, route, sha256, hiddenInNavigation, hiddenInSearch })).sort((a,b) => a.source.localeCompare(b.source));
   assert.deepEqual(projection(receipt.pages), projection(baseline.pages), 'Source coverage, routes or visibility differs from WEB-00');
   assert.deepEqual(receipt.assets.map(({ source, route, sha256 }) => ({ source, route, sha256 })), [...baseline.sourceAssets].sort((a,b) => a.source.localeCompare(b.source)));
   assert.deepEqual(receipt.sourceAliases, baseline.sourceAliases);
   assert.deepEqual(receipt.routeAliases, Object.fromEntries(baseline.routeAliases.map(({route,target}) => [route,target])));
-  for (const page of baseline.pages) assert.deepEqual(idsOf(content(documents.get(`/${receipt.prefix}/${page.route}`))), page.anchors, `${page.source}: baseline anchor parity`);
+  for (const page of baseline.pages) {
+    const historical = policy.entries.find((entry) => entry.source === page.source)?.anchors.filter((anchor) => !page.anchors.includes(anchor)) || [];
+    assert.deepEqual(idsOf(content(documents.get(`/${receipt.prefix}/${page.route}`))), [...page.anchors, ...historical], `${page.source}: source and explicit historical anchor parity`);
+  }
 }
 console.log(`Verified ${receipt.pages.length} pages, ${anchors} anchors, ${receipt.assets.length} byte-identical assets, ${codeBlocks} code blocks, ${links} local links; no exact-version output.`);

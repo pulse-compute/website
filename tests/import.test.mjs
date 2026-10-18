@@ -56,7 +56,7 @@ for(const [name,mutate,pattern] of [
  ['wrong repository identity',({manifest})=>{manifest.repository.web='https://github.com/other/repo';},/manifest/],
  ['wrong manifest',({manifest})=>{manifest.releaseVersion='1.2.4';},/manifest/],
  ['unknown contract',({contract})=>{contract.schemaVersion='unknown';},/contract/],
- ['missing legacy contract',({put})=>{put('NO_CONTRACT','');},/supports only/],
+ ['missing legacy contract',({put})=>{put('NO_CONTRACT','');},/support only/],
  ['alias collision',({contract})=>{contract.routeAliases['api/']='preview-scope/';},/collision/],
  ['page collision',({put})=>{put('docs/api.md','# Collision\n');},/collision/],
  ['asset collision',({put})=>{put('docs/api/index.html','bad');},/collision/],
@@ -69,4 +69,20 @@ test('strict lock and path validation rejects shorthand, tags without versions a
   for(const value of ['../x','/x','a//b','a\\b','%2e%2e/x','a?x','a#x'])assert.throws(()=>safePath(value));
   assert.throws(()=>validateLock({commit:'abc'}));
   assert.throws(()=>validateContract({...beta7Contract,extra:true}));
+});
+
+test('legacy adapters are bounded to exact audited releases and cannot become preview fallbacks', async () => {
+  const { legacyContract, beta7Commit, beta9Commit, beta9Contract, eligibleDoc } = await import('../scripts/source-contract.mjs');
+  assert.equal(legacyContract(beta9Commit).kind, 'beta9-adapter');
+  assert.equal(legacyContract(beta7Commit).kind, 'beta7-adapter');
+  for (const sha of ['a'.repeat(40), beta9Commit.slice(0, 12)]) assert.throws(() => legacyContract(sha), /support only/);
+  for (const sha of [beta7Commit, beta9Commit]) assert.throws(() => legacyContract(sha, true), /support only/);
+  const baseline = JSON.parse(readFileSync(new URL('fixtures/beta9-baseline.json', import.meta.url)));
+  const lock = JSON.parse(readFileSync(new URL('../source-lock.json', import.meta.url)));
+  assert.equal(baseline.sourceCommit, beta9Commit); assert.equal(lock.commit, beta9Commit);
+  assert.equal(baseline.releaseVersion, lock.releaseVersion);
+  assert.deepEqual(beta9Contract.routeAliases, Object.fromEntries(baseline.routeAliases.map(({route,target}) => [route,target])));
+  for (const source of ['docs/internal/plan.md','docs/AGENTS.md','docs/architecture/decisions/old.md','packages/pulse/README.md']) assert.equal(eligibleDoc(source, beta9Contract), false);
+  assert.equal(baseline.archives.length, 7);
+  assert.ok(baseline.archives.every((entry) => entry.productionStorageVerified === false));
 });

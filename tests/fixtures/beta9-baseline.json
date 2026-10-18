@@ -1,0 +1,565 @@
+{
+  "schemaVersion": "pulse.website-migration-baseline.v1",
+  "repository": "pulse-compute/pulse",
+  "sourceCommit": "fda16de1b3520c65cc62574878727e753ade850c",
+  "sourceTree": "bc5cbd64519fdd047e16c5143f1c70b1e21d5933",
+  "releaseVersion": "1.0.0-beta.9",
+  "documentation": {
+    "origin": "https://pulsecompute.io",
+    "basePath": "/",
+    "version": "v1.0.0-beta.9",
+    "latestAlias": "latest",
+    "source": "docs/README.md"
+  },
+  "evidence": "tracked source and local archive inspection; not production storage verification",
+  "currentLatestBehavior": "redirects to exact-version pages",
+  "ownerHashes": {
+    "scripts/build-docs-site.cjs": "acfb26cbafe5f07c17f534e99a6f99823da634f9951ef846f67b9ae5185218e4",
+    "scripts/documentation-system.cjs": "667ca151cb1672acd99608d5101720f21fea0dee6f58ef035fbcd47740abd48e",
+    "scripts/documentation-site-config.cjs": "78bbc3936c49fa4910281420c0551aa3c9fd97c2ff4e26f242b3c84fc15a7960",
+    "scripts/documentation-ownership.cjs": "eb7f2933504a6a7665e8a369756d9784f480d1bc0bdcd21475479bfbd47d1ae7",
+    "scripts/package-support.cjs": "0fc100aa482b633f63f1087e0ca92d1f37c8f6bf80c815a1bff86cc1fb168c76",
+    "release/pulse-release-manifest.json": "b0375c179d283499d00667a7126aa10bb91e73d97946940d382bf614b7469378",
+    "release/documentation-site.json": "0f4125cf58709d9ff4320a5aa7e5fcd60205cedf4c22c3ae64ccfcebeb272d0c",
+    "release/documentation-versions.json": "85b01226e80c029d6d8e8153c9cb60d547874da94bc0c999550fbdc426a1c138",
+    "package.json": "9a7b77096fbbcc223ed48dd8313774e80591de1c3517f453ad6f03e5f29eba44"
+  },
+  "counts": {
+    "pages": 82,
+    "anchors": 1082,
+    "sourceAssets": 7,
+    "aliases": 2,
+    "archives": 7
+  },
+  "pages": [
+    {"source":"docs/README.md","route":"","sha256":"6e2e287e4ea5f4a94bc0d4ee80c9403c3780edd8c6e684d940e60dd621d3812b","section":"start","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-documentation","1-start-and-ship-a-first-project","2-follow-a-task-oriented-guide","3-understand-the-model","4-use-a-package-directly","5-look-up-exact-behavior","6-authors-and-contributors"]},
+    {"source":"API.md","route":"api/","sha256":"447083fee2912e1ed90ea6402f71cce5d98364fdc7c82f4aa910fecb01676456","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-runtime-contract","context-at-a-glance","handler","static-router","static-event-handlers","ctxreq","request-metadata-and-headers","ctxparam","ctxstate","ctxfetch","ctxparallel","ctxemit","ctxlog","fetch-responses","response-builders","ctxtime","config-and-secrets","kv","ctxencodejson","ctxdecodejson","explicit-json-schemas","grip","entities-api","project-workflow"]},
+    {"source":"docs/architecture/current-contracts.md","route":"architecture/current-contracts/","sha256":"64c9192590e93d273dbc86c3e2a72c48455ef4deec5b55f57e1eadb803805d2d","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["current-architecture-contracts","contract-precedence","one-application-contract-and-one-compiler-spine","declared-npm-source-exports-imp9-01","native-diagnostic-artifacts","native-numeric-loop-regions","fastly-native-handle-ownership","native-internal-helper-sharing","synchronous-pure-source-helpers-pf-02pf-03pf-04pf-06","static-effectful-source-helpers-o-25","native-terminal-router-bodies","shared-effectful-http-stages-o-19","bounded-pure-control-flow","bounded-sequential-read-loops-ps1","read-loop-invocation-lifecycle-ps2","native-read-loop-memory-containment-ps3","execution-ownership","experimental-finite-generated-output","selected-bounded-http-deadline-contract","budget-and-authority","target-scope-and-response-handoff","writes-and-catalog-o2-acceptance","report-route-behavior","report-storage-normalization","retained-build-metadata","report-comparison-contract","report-handler-topology","providers-targets-and-eligibility","package-owned-capabilities","trusted-package-runtime-wasm","internal-prebuilt-guest-units","jwt-verification","support-release-and-authority","changing-a-contract","jwt-issuance-and-canonical-guest-linking","experimental-bounded-request-transforms","ast-02d-native-embedded-assets","ast-02a-bounded-s3-response-ownership","ast-02c-fastly-opaque-s3-bodies","production-node-integration-node-01"]},
+    {"source":"docs/architecture/overview.md","route":"architecture/overview/","sha256":"846f45685a4255ce2629d533ee51fc6e40ac207164f45181d08639bbdf3bf1bb","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["architecture-overview","canonical-api","whole-project-compiler","lifecycle","bodies","providers","package-extensions","maintenance-authority","current-architecture-and-extension-readiness"]},
+    {"source":"docs/architecture/vision.md","route":"architecture/vision/","sha256":"d1926a053e9c53b957f73c0dad086ad757457d25ad63280ac7be6e1a163c9642","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-vision","the-problem","the-thesis","familiar-typescript-is-the-migration-surface","native-target","javascript-target","a-small-control-flow-grammar","explicit-execution-targets","hosts-are-not-equal","pulse-owns","the-host-owns","containment-reduces-friction-later","schemas-are-optimization-and-validation-artifacts","native-execution","javascript-execution","eligibility-is-a-first-class-artifact","cross-target-semantics-must-be-enforced","esp32-as-a-boundary-witness","product-milestones","beta-explicit-execution-fluidity","10-compatibility-bearing-runtime-contract","what-pulse-refuses-to-promise","north-star"]},
+    {"source":"CHANGELOG.md","route":"changelog/","sha256":"9de779e5ef8e79ccdde6be385c4b1a67c1bd04a46f19d6b95bb3a9aebc777e60","section":"start","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["changelog","unreleased","100-beta9-beta-2026-10-15","100-beta8-beta-2026-10-12","100-beta7-beta-2026-10-07","100-beta6-beta-2026-10-04","100-beta5-beta-2026-09-16","100-beta4-beta-2026-09-14","100-beta3-beta-2026-09-14","100-beta2-beta-2026-09-13","100-beta1-beta-2026-08-01"]},
+    {"source":"docs/concepts/bodies.md","route":"concepts/bodies/","sha256":"9485aa3e1ceaa5ff86d5ff1c63441c16361fb535fd8bc13273cd2d919d4a027a","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["structured-and-opaque-bodies","ownership-transitions","structured-request-bodies","structured-fetch-responses","opaque-response-pass-through","incoming-forwarding-on-node","experimental-generated-output-on-node","experimental-bounded-utf-8-transforms-on-node","current-transport-limits","why-the-distinction-matters","schema-encoding","grip-hold-responses-are-opaque","not-supported-in-the-beta","related-documentation"]},
+    {"source":"docs/concepts/compilation-and-lowering.md","route":"concepts/compilation-and-lowering/","sha256":"057760ffc2ce96f8959b8721b8719363e158daa33b5ecc577a96bbd8684fa9d5","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["compilation-and-lowering","the-compilation-path","router-topology-and-middleware-use-the-same-downstream-plan","bounded-application-values","from-source-to-an-effect","keyed-parallel-lowering","synchronous-logging-lowering","what-the-compiler-owns","canonical-lowering-and-package-owned-lowering","static-npm-handlers-and-helpers","canonical-handler-lowering","package-owned-lowering","provider-lowering-is-a-second-contract","why-source-restrictions-exist","reading-pulse-inspect","related-documentation","optional-native-text-artifacts"]},
+    {"source":"docs/concepts/contracts-and-providers.md","route":"concepts/contracts-and-providers/","sha256":"14d6377be1c8b30a876e4c91b3d88c92d85fcfb291ebc4c195ffc86b20ea06a9","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["contracts-and-providers","contract-layers","a-package-owned-contract-in-source","provider-selection","capability-validation","bindings-are-configuration-not-userland-apis","local-conformance-versus-deployment-reality","current-extension-boundary","toolchain-and-target-boundary","related-documentation"]},
+    {"source":"docs/concepts/effects-and-continuations.md","route":"concepts/effects-and-continuations/","sha256":"c0d18053b10e9650e416434d43560d5c56de068a7c425c2561eb9953fa0aaa0d","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["effects-and-continuations","effect","continuation","bounded-sequential-reads","bounded-http-deadline-work","independent-effects-form-a-group","explicit-portable-groups-with-ctxparallel","one-way-outbound-events","dependencies-split-continuation-stages","failure-behavior","wall-time-and-deadlines","timeouts-have-two-scopes","managed-async-not-arbitrary-async","inspect-and-test-the-lifecycle","related-documentation","conditional-kv","native-dispatcher-containment"]},
+    {"source":"docs/concepts/entities-and-adapters.md","route":"concepts/entities-and-adapters/","sha256":"4c1758368a2574a81d07496fb0e39febe9367ee8e24126bab5f4d39a64e2e30f","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["entity-engine-adapters-and-facades","the-four-layers","why-the-catalog-is-protocol-neutral","authority-flow","mcptools-boundary","future-adapters"]},
+    {"source":"docs/concepts/package-owned-lowering.md","route":"concepts/package-owned-lowering/","sha256":"978417df64d784abbdbc208c6866279b1c76034dcd0ffc1b0b54898d8ce7b6d7","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["package-owned-lowering","one-package-api-two-execution-paths","why-the-package-owns-the-lowerer","package-anatomy","discovery-and-trust","request-bound-package-effects","pure-package-operations","static-call-shapes","provider-completion","release-expectations"]},
+    {"source":"docs/concepts/targets-and-hosts.md","route":"concepts/targets-and-hosts/","sha256":"3a6a393bad0526b0c4f86072a4f8c75b4e31b35b4ae05e10716d4e05c4b62177","section":"concepts","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["targets-and-host-work","current-beta-targets","forward-boundary-witnesses","esp32","browser-event-conformance","where-provider-details-belong"]},
+    {"source":"docs/contributing/README.md","route":"contributing/","sha256":"0e5b2fcac377861639275f3e80d04b9e0b608f9006145f56c0e8c651059386cf","section":"authors","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["contributing-to-pulse","contributor-workflow","choose-the-extension-boundary","package-owned-lowering","providers","repository-context"]},
+    {"source":"docs/contributing/adding-core-provider.md","route":"contributing/adding-core-provider/","sha256":"57344e9dfe508900633a1cb52532492dd5f155de9de39e09e470867ccbbc0ffa","section":"authors","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["add-a-provider-toolchain","provider-invariants","resolution-ownership","integration-map","1-define-provider-identity-and-scope","2-build-a-canonical-provider-descriptor","3-normalize-bindings-separately-from-source","4-implement-the-local-conformance-runtime","5-implement-target-generation-when-deployable","6-export-the-formal-toolchain","7-extend-project-configuration","8-extend-cli-behavior-and-help","9-add-public-diagnostics","10-publish-and-classify-the-package","11-test-equivalence-and-isolation","12-release-checklist","related-documentation"]},
+    {"source":"docs/contributing/adding-first-party-lowerer.md","route":"contributing/adding-first-party-lowerer/","sha256":"a88171f125d3e44f2d54e503f62edd5b785edf8df72d4494946c2b17d2a5a0f1","section":"authors","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["add-a-first-party-package-owned-lowerer","what-belongs-where","end-to-end-data-flow","1-choose-stable-identity","2-create-a-real-package-root-api","3-declare-the-package-manifest","4-define-contract-owned-schemas-and-diagnostics","5-implement-the-package-compiler-builder","6-add-the-sidecar-contract-when-compiled-wasm-needs-one","7-verify-generic-discovery","8-add-provider-realization","9-add-public-diagnostics-and-documentation","10-required-verification","review-checklist","related-documentation"]},
+    {"source":"docs/contributing/entities-lowering.md","route":"contributing/entities-lowering/","sha256":"b3cc3c80e1f3686eddda6aacb4124861337eb2ca53db77cf2a70793e207df41e","section":"authors","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["entities-lowering-maintainer-reference","synchronized-surfaces","static-extraction-contract","managed-handlers-and-schemas","native-realization","catalog-and-evidence-invariants"]},
+    {"source":"docs/contributing/package-lowerer-contract.md","route":"contributing/package-lowerer-contract/","sha256":"9e693021b2f655347c5c0dc1792d68a0b4326db0ce923b79f27822d26246f731","section":"authors","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["package-lowerer-contract-reference","application-support-and-protocol-compatibility","canonical-owner-map","contract-pipeline","protocol-constants","package-discovery-declaration","required-manifest-fields","representative-manifest","validation-rules","builder-resolution","builder-result","terminal-native-application-contribution","canonical-package-effect","diagnostics","sidecar-lowering-declaration","compiler-core-separation","provider-contract","compatibility-status","related-documentation","trusted-package-runtime-bindings","definition-and-artifact","provider-grant-and-http-authority","wasm-abi-and-lifetime"]},
+    {"source":"docs/contributing/pulse-aware-packages.md","route":"contributing/pulse-aware-packages/","sha256":"ca147ea994074e209d69ef853aba8f6e4ec5ef1deecb6afc9794494c6dc67066","section":"authors","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-aware-package-authoring","choose-the-extension-boundary","1-design-the-package-root-first","2-define-the-native-subset-separately","3-keep-contract-and-execution-owners-distinct","4-understand-the-trust-boundary","5-prove-each-advertised-target","existing-first-party-patterns"]},
+    {"source":"docs/examples.md","route":"examples/","sha256":"eb2ba03d5c8d505df5a7057060f084b619696221919d3519ee20bf4c362abb60","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["canonical-examples","wasm-size-at-a-glance","verified-native-fastly-build"]},
+    {"source":"examples/01-hello-json/README.md","route":"examples/01-hello-json/","sha256":"b72811320a7d7e17d7cc04573fc41d4dabaf1909ad86a8117f12854c340c964b","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["hello-json","workflow","wasm-size","handler","project-config","test-harness"]},
+    {"source":"examples/02-request-schema/README.md","route":"examples/02-request-schema/","sha256":"f084d466f51d08c7184a360371ad70d5905c645e1220ba99a74903b84dadc0ba","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["request-schema","workflow","wasm-size","handler","project-config","test-harness"]},
+    {"source":"examples/03-fetch-composition/README.md","route":"examples/03-fetch-composition/","sha256":"ca6e2d3a34d7e7c90d35ec5996591cc9f393260718c84da8d81d7e6632294980","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["fetch-composition","workflow","wasm-size","handler","project-config","test-harness"]},
+    {"source":"examples/05-fastly-capabilities/README.md","route":"examples/05-fastly-capabilities/","sha256":"180168a8241884b576cff2ef4e21c4515f5404431f7e2b7da9047d51181bf74f","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["fastly-capabilities","workflow","wasm-size","handler","project-config","test-harness"]},
+    {"source":"examples/07-opaque-proxy/README.md","route":"examples/07-opaque-proxy/","sha256":"1131d579da41549502a034b76c58814401f5f6df3423d8fbd0d68dc327a1fe61","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["opaque-binary-proxy","workflow","wasm-size","handler","project-config","test-harness"]},
+    {"source":"examples/09-router-lowering/README.md","route":"examples/09-router-lowering/","sha256":"f90f63f946c76bc004152b9cb821e1962373c17a9a8ba98dee800dc6b579836a","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["router-lowering","workflow","wasm-size","router-application","project-config","test-harness"]},
+    {"source":"examples/10-entities-tools/README.md","route":"examples/10-entities-tools/","sha256":"cad348954c26502b564cdeb1c070648ac830edaa39ecc99ffcdfbc923e4e345d","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["entities-tools-facade","javascript-workflow","node-native-workflow","fastly-profiles","clean-installed-acceptance","wasm-size","entity-application","project-config","test-harness","facade-boundary"]},
+    {"source":"examples/11-events/README.md","route":"examples/11-events/","sha256":"abe275f51fdaa0b7b6dd81020116361a82fb8c0e7b22407ba3d41f0b2d2c6052","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["static-events","workflow","wasm-size","application","schemas","project-config","test-harness"]},
+    {"source":"examples/12-pulse-context-mcp/README.md","route":"examples/12-pulse-context-mcp/","sha256":"7daf7c9712ddd30f4c7c1ebbbf7ef32ac25a88f912823e093422860aeaaae005","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-context-mcp-server","install","workflow","walkthrough-1-start-a-json-api","walkthrough-2-choose-native-or-javascript-explicitly","walkthrough-3-understand-a-schema-or-effect-diagnostic","tool-contract-and-limits","standalone-host","wasm-size","entity-application","project-config","test-harness","maintaining-the-snapshot"]},
+    {"source":"examples/13-jwt-es256/README.md","route":"examples/13-jwt-es256/","sha256":"ff42d502f71144831809d095593054d0cc628bc9f0a53486186084a6416490bb","section":"examples","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["es256-bearer-verification","workflow","wasm-size","application","project-config","test-harness"]},
+    {"source":"docs/getting-started.md","route":"getting-started/","sha256":"a52a9412e7697d5fb35f53a4a509b2d0c608976b9a342489d3c5881abaca9027","section":"start","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["getting-started","requirements","create-a-project","verify-the-project","run-locally","advanced-compile-portable-pulse-wasm","build","diagnose-failures","next-steps"]},
+    {"source":"docs/guides/compatibility-imports.md","route":"guides/compatibility-imports/","sha256":"300c7825fb0d47935dc757fa473833b98980840a3fb103adcab599286b58043c","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["compatibility-imports-and-migration","assets","grip","internal-filenames-are-not-authoring-paths"]},
+    {"source":"docs/guides/deploying-fastly.md","route":"guides/deploying-fastly/","sha256":"7a3de4cbb515ecae9ea88ba7aefd83f3ccd9f882f6b0380ea1a08ef2d6d23c5e","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["fastly-deployment-candidates","configure-bindings-and-target","validate-locally","build-fastly-native","build-fastly-javascript","provider-reality-is-a-separate-gate","remote-deployment-and-activation","proof-level-checklist"]},
+    {"source":"docs/guides/deploying-node.md","route":"guides/deploying-node/","sha256":"774e87b5b6198a9ee0193af37bcc27173c01e2285dff55c38958688629623ffe","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["node-build-and-execution","configure-the-node-provider","validate-the-application","node-native-candidate","node-javascript-candidate","inspect-the-candidate","production-launcher-node-01","deployment-owner-boundary","trusted-package-runtime-operations"]},
+    {"source":"docs/guides/events.md","route":"guides/events/","sha256":"258c18aa30e545574322855be44093f053642d8af848be23bb9135c511e8cca9","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["static-events-and-outbound-emission","declare-the-topology","event-context","canonical-frame-and-schema-rules","ctxemit-means-acceptance-not-delivery","harness-event-cases","target-eligibility","inspection-artifacts-and-diagnostics","native-extension","no-call-or-reflexive-routing"]},
+    {"source":"docs/guides/fastly-capabilities.md","route":"guides/fastly-capabilities/","sha256":"ded7cc2d363e749d905f236af845f403cea8de1aa6773ad30db89ce9af2d5c77","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["fastly-config-secrets-kv-and-backends","experimental-native-binary-forwarding"]},
+    {"source":"docs/guides/fetching-and-composition.md","route":"guides/fetching-and-composition/","sha256":"b80d8b1882c61e22e618fadcc00c53231cb3fe5bba96054d87f6b862a3a77f44","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["fetching-and-composing-data","one-project-three-composition-forms","dependent-requests","pass-through"]},
+    {"source":"docs/guides/grip.md","route":"guides/grip/","sha256":"e5ad88409bdbd905b1a87898826d8a0da1e6d0891de0eedc9d9678f03397b3e7","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["grip-and-fanout"]},
+    {"source":"docs/guides/json-schemas.md","route":"guides/json-schemas/","sha256":"1a388ab0b1c1c653f95585c0b56203bf17ac83db2799aac6ea7cfcb278095ee9","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["explicit-json-schemas","declare-the-registry","optional-fields","bounded-scalar-records","typed-open-objects","configurable-nested-json","add-semantic-response-cases","point-project-configuration-at-the-registry","bind-every-json-boundary","encode-application-owned-text","decode-application-owned-text","understand-strict-mode","know-the-value-semantics","inspect-and-diagnose-the-contract","optional-native-cache-arena-setting","related-documentation"]},
+    {"source":"docs/guides/migrating-from-express.md","route":"guides/migrating-from-express/","sha256":"3e24709226665727cd9e970f721024e6df17ecc2258fdddb6c7f51954fe25d13","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["migrate-an-express-service","map-the-mental-model","translate-one-route","rewrite-middleware-as-terminal-control-flow","reduce-routing-to-the-static-topology","replace-ambient-server-capabilities","decide-what-code-can-move-unchanged","migrate-in-bounded-slices","continue-with"]},
+    {"source":"docs/guides/project-lifecycle.md","route":"guides/project-lifecycle/","sha256":"628efab0d0ec7e82c123254644ad8311783d2b6eb45a2e0dbd54ec28ee5a0c51","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["project-lifecycle","1-initialize","2-diagnose-the-configured-project","3-execute-the-test-harness","4-run-the-development-lifecycle","5-build-the-selected-target","inspect-when-you-need-the-plan","compile-when-you-need-the-provider-neutral-boundary","failure-path"]},
+    {"source":"docs/guides/routing.md","route":"guides/routing/","sha256":"bc3a1adc1b805b8c00a185ac2c8411c127d6654706272e392a52f13626cead43","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["static-router-authoring","supported-v2-surface","selected-groups","next-is-a-terminal-transfer","middleware-scope-and-effects","deliberately-outside-v2","inspect-the-lowering"]},
+    {"source":"docs/guides/troubleshooting.md","route":"guides/troubleshooting/","sha256":"4dc0a24cb624df8ce02357f4f5dcda617d201d2e37535505b3e17b3386e697a6","section":"guides","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["troubleshooting","compilation-failures","provider-failures","runtime-failures","event-eligibility-and-harness-failures"]},
+    {"source":"docs/maintainers/README.md","route":"maintainers/","sha256":"ad9c9b098a097744a817ae3105d63e786896a17ee4dcc310acd7a11ce56466b9","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["maintainer-documentation","governance-and-support","release-and-publication","documentation-operations","protected-implementation-boundaries","authority-model"]},
+    {"source":"docs/maintainers/codex-maintainer.md","route":"maintainers/codex-maintainer/","sha256":"b2a138d878a0df2398c6cd0d87c89ae5664990dca098bf74b4d12a2ec85db88b","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["codex-resident-maintainer","repository-instructions","native-github-code-review","manual-policy-review-workflow","trust-boundary-and-prompt-injection","secret-and-environment-protection","asking-codex-to-prepare-a-patch","failure-behavior"]},
+    {"source":"docs/maintainers/documentation-deployment.md","route":"maintainers/documentation-deployment/","sha256":"fb0536ea693152037e19f334a934fa4a67a79f04356b689169ab24c09cb0a055","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["documentation-deployment","validation-and-production-are-separate","object-classes","sealed-deployment-candidate","object-storage-credentials","vcl-delivery-boundary","promotion-and-public-verification"]},
+    {"source":"docs/maintainers/documentation-system.md","route":"maintainers/documentation-system/","sha256":"af03220a902628ba5d0a89171c059ff2e0e8c8b679ff072aa0e9ef904941a02f","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["documentation-system-and-release-workflow","canonical-owners","procedure-owners","update-loop","delivery-boundaries","ownership-and-review-dates"]},
+    {"source":"docs/maintainers/documentation-versioning.md","route":"maintainers/documentation-versioning/","sha256":"f6f183ce4dd0156654a2418d53065ae2dcc47d7b4692c957148896b8a8fbe588","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["documentation-versions-search-and-installed-copies","public-product-homepage","exact-release-urls","the-latest-alias","search","installed-and-offline-documentation","adding-a-documentation-version","unpublished-hosted-docs-after-npm-publication"]},
+    {"source":"docs/maintainers/maintainer-charter.md","route":"maintainers/maintainer-charter/","sha256":"bf670b3190f53a5b6e45030b86d8541b0787020bf7b9a5c2ed577984a27440ca","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["maintainer-charter","roles","human-architecture-and-release-authority","codex-resident-maintainer","operating-principles","preserve-host-sovereignty","compile-only-what-can-be-proven","separate-evidence-from-promises","repair-canonical-owners","report-uncertainty-honestly","authority-matrix","revocation-and-override"]},
+    {"source":"docs/maintainers/maintenance-policy.md","route":"maintainers/maintenance-policy/","sha256":"66471b1d2d1864ba122ffba338de9dd9ab27cfd91971b1968cfccab6346ae202","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["maintenance-policy-reference","protected-environments","change-classes","protected-boundaries","validation-catalog","branch-validation-requirements","reviewed-github-actions","pull-request-declaration","issue-intake","codex-operation"]},
+    {"source":"docs/maintainers/npm-publishing.md","route":"maintainers/npm-publishing/","sha256":"880b4e26f65e35aab7e99e57f9801dfa15cdd90579b6e5a820c7b2278ec40570","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["npm-publishing","prepare-release-identity","pre-main-qualification","release-handoff-record","authority-and-trigger","trusted-publishing","one-time-package-bootstrap","mcp-package-handoff","sealed-candidate","dependency-safe-resumable-publication","verification","local-commands"]},
+    {"source":"docs/maintainers/plugin-readiness.md","route":"maintainers/plugin-readiness/","sha256":"dab735f916b7670fd79cfdc4f7806a316b0989cb587dd54da7f788f10d42038f","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["public-plugin-api-readiness","readiness-requirements"]},
+    {"source":"docs/maintainers/public-site.md","route":"maintainers/public-site/","sha256":"d942ec829d4f6ea521c006305573e20787012f75fb2d760d19911ec43cd74765","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["public-site-and-documentation-presentation","canonical-inputs","editorial-manifest","shared-presentation-layer","homepage-generation","documentation-shell","build-and-inspect","release-gates"]},
+    {"source":"docs/maintainers/release-acceptance.md","route":"maintainers/release-acceptance/","sha256":"73c6a8eea830acb41ef7a8ded6654647d5e4b9286f055ea35f8d5739ba9e98fe","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["release-packages-and-clean-consumer-acceptance","s3-candidate-acceptance","installed-feature-acceptance","conditional-kv-acceptance","event-experimental-candidate","check-documentation-release-integrity","pack-a-release-candidate","clean-consumer-acceptance","offline-deployment-candidates","aggregate-seal-and-evidence","publication-workflow","publication-hold-points","versioned-documentation-artifact"]},
+    {"source":"docs/maintainers/release-manifest.md","route":"maintainers/release-manifest/","sha256":"8c48a056e4d2b136cf9346fdf1994ed9eded65d5a80057fd0cf1d0b763cdf7fc","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["release-manifest-and-generated-package-policy","beta-candidate","generated-consumers","runtime-targets","support-tiers","synchronized-packages"]},
+    {"source":"docs/maintainers/repository-setup.md","route":"maintainers/repository-setup/","sha256":"4a92f20e9a4e05281ce88168d653abfba62b9aeaaffeae1f63a56dfed87f129d","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["repository-setup","1-create-the-maintainer-team","2-restrict-actions-and-synchronize-labels","3-configure-branch-validation-rulesets","4-create-the-protected-codex-environment","5-configure-codex","6-enable-security-intake","7-configure-npm-trusted-publishing","8-configure-documentation-delivery","9-verify-the-installation"]},
+    {"source":"docs/maintainers/scope-policy.md","route":"maintainers/scope-policy/","sha256":"6bc1238ce51c826b0da9bde6672cc0355f2a3ef808228f19d81caf6bfaaa460b","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["scope-policy","classify-the-intent","declare-affected-boundaries","pull-request-declaration","update-current-contracts","select-validation","scope-requests-are-evidence-first"]},
+    {"source":"docs/maintainers/support-and-triage.md","route":"maintainers/support-and-triage/","sha256":"95689fd1cc89a51f74abd71e283ade7546038582fd4be57014e7647f2c8a1236","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["support-and-triage","intake-routes","first-response","quiet-launch-posture","patch-posture","closing-issues"]},
+    {"source":"docs/maintainers/testing.md","route":"maintainers/testing/","sha256":"c7cc46be1ca1c3737fb84840cbab3607b1ad1af84be38c805f304644fb78f143","section":"maintainers","hiddenInNavigation":true,"hiddenInSearch":true,"anchors":["testing-pulse","workspace-checks","functional-profiles","compiler-analytics-qualification","installed-feature-gates","aggregate-release-seal","recovering-the-same-candidate","bounded-local-seal-workers","executable-documentation","package-and-consumer-evidence","runner-evidence","branch-validation-tiers","recoverable-development-runs","provider-evidence-boundaries","redundancy-policy"]},
+    {"source":"docs/packages/README.md","route":"packages/","sha256":"0ed03f971b88cddebd6c35aa82a3c319e34e055e8cf0303c37372170524698b9","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["package-support-policy","tier-definitions","canonical-application-surface","supported-providerextension-surface","implementationtransitive-surface","reading-package-readmes","extension-and-provider-boundary-in-100-beta9","installed-documentation"]},
+    {"source":"docs/packages/assets.md","route":"packages/assets/","sha256":"ac1bf521fecd0c297b90e288307b80934195b1e4092ffa83fd9be6e0a2978f13","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computeassets","install","portable-lookup-surface","javascript-middleware","opt-in-embedded-blobs-ast-02b","native-embedded-blobs-ast-02d","s3-protocol-ownership-and-compatibility","response-ownership","compatibility-subpath","package-owned-files","related-documentation"]},
+    {"source":"docs/packages/cli.md","route":"packages/cli/","sha256":"a244fb252113974ae890351bc538d9dfe6ff9ab82ca415037d67f8ec4fc3837b","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computecli","install-and-initialize","daily-workflow","project-configuration","machine-readable-contracts-and-shell-completion","public-entry-points","json-output","provider-behavior","installed-documentation-payload","safety-boundaries","related-documentation"]},
+    {"source":"docs/packages/crypto.md","route":"packages/crypto/","sha256":"3571004b78a8f8c19fb41aa512d3f06e97b1c0873550e034d5f20e590cd88db2","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computecrypto","exact-text-digest","verification-surface","profiles-and-realization","boundary","related-material","rs256-signature-contract"]},
+    {"source":"docs/packages/entities.md","route":"packages/entities/","sha256":"ca732e62ccaf6a1db8d875895a2a6edd0ae1fc667ec6bafcae3f8a5a2cd554e4","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computeentities","declare-an-entity-router","json-rpc-behavior","javascript-workflow-and-inspection","target-status","diagnostics","related-material"]},
+    {"source":"docs/packages/grip.md","route":"packages/grip/","sha256":"7543a47dd7008d9aa966c9b394fde4cf19640502d71111bbc8c4b9d11c882717","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computegrip","install","package-root-api","realization-boundary","compatibility-native-facade","related-documentation"]},
+    {"source":"docs/packages/implementation-packages.md","route":"packages/implementation-packages/","sha256":"45e487aa430e346f7d2002fd140a29f1917baa8ea0e356872484dbdabee93a35","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["implementation-packages","pulse-computewasm-build-support","supported-entry-points","pulse-computewasm-compiler","supported-entry-points-1","pulse-computewasm-guest-link","supported-entry-points-2","pulse-computewasm-contracts","supported-entry-points-3","pulse-computewasm-host-runtime","supported-entry-points-4","pulse-computewasm-library-kit","supported-entry-points-5","pulse-computeprovider-node","supported-entry-points-6","pulse-computewasm-runtime-core-as","supported-entry-points-7","pulse-computewasm-schema-json","supported-entry-points-8","support-boundary"]},
+    {"source":"docs/packages/jwt.md","route":"packages/jwt/","sha256":"a7a0ae21e5502b7530270e712188422a68d64dabbdb8ae0281dc2f8919aebcc6","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computejwt","verify-a-bearer-token","algorithms-and-keys","issue-a-short-lived-worker-token","es256-issuance-and-key-rotation","boundary","related-material","rs256-issuance-and-verification","installed-workflow-qualification"]},
+    {"source":"docs/packages/mcp.md","route":"packages/mcp/","sha256":"e83b5e2882da8f0939a2fb440a2ec6327c08392a98a28b211cd6cabb458d54df","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computemcp","supported-host-imports","start-with-the-pulse-context-server"]},
+    {"source":"docs/packages/provider-fastly.md","route":"packages/provider-fastly/","sha256":"81c48f342841261c04b412aa5f14784b8bca1811c68789eb36e113f8a5f2d9fc","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computeprovider-fastly","install","configure-a-project","configuration-groups","build-outputs","fastly-native","fastly-javascript","local-conformance-and-external-reality","public-entry-points","handler-isolation","current-limitations","related-documentation"]},
+    {"source":"docs/packages/pulse.md","route":"packages/pulse/","sha256":"a4e551f500c9cf7a9bf154bfefa4027694d5181435444c8d7ba035accb5745a2","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computepulse","install","application-root","project-configuration","schema-declarations","async-shaped-handlers-and-execution-state","ownership-boundary"]},
+    {"source":"docs/packages/runtime.md","route":"packages/runtime/","sha256":"7f47e65f2759f9f2b28bdac4b0f150586b4e089847b52413c2ffffb03d62f395","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computeruntime","install","minimal-handler","public-contract","static-router-applications","request-access","async-and-execution-state","event-context-and-native-ingress","outbound-events","logging","responses","wall-time","host-capabilities","structured-and-opaque-fetch-results","deliberate-exclusions","package-and-installed-references"]},
+    {"source":"docs/packages/s3.md","route":"packages/s3/","sha256":"6111ff86b8a1a70421d38e2fdfbb09c61fa049e42d42d2fac82540e284929305","section":"packages","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse-computes3","authoring-and-lowering","binding-map","results-and-bounds","bounded-binary-response-reads-ast-02ac","target-support-and-evidence","related-material"]},
+    {"source":"docs/preview-scope.md","route":"preview-scope/","sha256":"952be8c243814f520b3af80eb83aabb4545ddbd7489cc31d449c63408dfa322b","section":"start","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["beta-scope","supported-application-behavior","execution-contract","deliberately-unsupported","compatibility-authority","body-model","compatibility-and-release-signals"]},
+    {"source":"README.md","route":"project/","sha256":"96d7bb85ca3d17d0c6346457b91e8edee620179bf061b68efb5939b4df86eabd","section":"start","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["pulse","start-here","implemented-beta-surface","public-packages","documentation","maintenance-and-support","examples","license"]},
+    {"source":"docs/reference/README.md","route":"reference/","sha256":"c2bcfea69bd6315399847572bd0f82ba07b4041bec6bc0e539beffeab5037223","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["reference"]},
+    {"source":"docs/reference/cli.md","route":"reference/cli/","sha256":"396937ff138c0eb391c45e21b2d511ceb32c4f44064d4145d4417aaec3250d09","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["cli-reference","meta-invocations","global-options","shell-completion","bash","zsh","fish","pulse-init","positionals","options","examples","related-diagnostics","output","side-effects","exit-behavior","pulse-doctor","positionals-1","options-1","examples-1","related-diagnostics-1","output-1","side-effects-1","exit-behavior-1","pulse-inspect","positionals-2","options-2","examples-2","related-diagnostics-2","output-2","side-effects-2","exit-behavior-2","pulse-test","positionals-3","options-3","examples-3","related-diagnostics-3","output-3","side-effects-3","exit-behavior-3","pulse-dev","positionals-4","options-4","examples-4","related-diagnostics-4","output-4","side-effects-4","exit-behavior-4","pulse-compile","positionals-5","options-5","examples-5","related-diagnostics-5","output-5","side-effects-5","exit-behavior-5","pulse-build","positionals-6","options-6","examples-6","related-diagnostics-6","output-6","side-effects-6","exit-behavior-6","pulse-report","positionals-7","options-7","examples-7","related-diagnostics-7","output-7","side-effects-7","exit-behavior-7","configuration-discovery-and-command-precedence","json-and-stream-contracts","provider-restrictions-and-build-products","exit-classes"]},
+    {"source":"docs/reference/compatibility-matrix.md","route":"reference/compatibility-matrix/","sha256":"3dd9cbe24ac59a86ea20193ff92cd429232ee352022b7823f97790b749da3bde","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["provider-and-target-compatibility","reading-the-matrix","source-form-compatibility","provider-and-target-realization","entities-beta-package","jwt-and-crypto-beta-packages","evidence-and-authority","related-reference"]},
+    {"source":"docs/reference/diagnostics.md","route":"reference/diagnostics/","sha256":"74969b3e3a97fe02cd9537547d9c54f12f77eba90f4a76a94b25313bdd527851","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["diagnostics-and-remediation","json-failure-envelope","fastly-local-execution-boundary","exit-codes","development-http-responses","executable-schema-failure-example","complete-public-catalog","report-diagnostics","pulse-report-input-invalid","pulse-report-evidence-missing","pulse-report-stale","pulse-report-incompatible","pulse-report-output-unsafe","pulse-report-output-failed","pulse-report-html-unavailable","usage-diagnostics","pulse-command-unknown","pulse-argument-missing","pulse-argument-unexpected","pulse-provider-flag-removed","pulse-source-only-removed","project-diagnostics","pulse-config-not-found","pulse-profile-selection-required","pulse-profile-unknown","pulse-config-plan-parity-failed","pulse-javascript-application-plan-invalid","pulse-javascript-application-entry-invalid","pulse-javascript-application-export-invalid","pulse-javascript-module-not-found","pulse-runtime-application-export-invalid","pulse-config-load-failed","pulse-entry-not-found","pulse-project-root-missing","pulse-init-not-empty","pulse-init-file-exists","pulse-config-implicit","pulse-request-duration-invalid","pulse-request-duration-unsupported","pulse-request-duration-artifact-mismatch","test-diagnostics","pulse-test-harness-not-found","pulse-test-harness-export-invalid","pulse-test-expect-invalid","pulse-test-event-invalid","capability-diagnostics","pulse-target-implementation-pending","pulse-javascript-application-unavailable","pulse-javascript-package-realization-unavailable","pulse-package-javascript-realization-not-implemented","pulse-javascript-package-esm-unsupported","pulse-javascript-package-module-unavailable","pulse-javascript-external-module-unavailable","pulse-native-text-unsupported","pulse-experimental-native-size-unsupported","pulse-provider-compile-only","pulse-test-provider-required","pulse-dev-provider-unsupported","pulse-provider-capability-missing","pulse-package-capability-unavailable","pulse-provider-capability-unsupported","pulse-event-target-unsupported","pulse-transform-unavailable","compile-diagnostics","pulse-javascript-application-graph-failed","pulse-javascript-import-not-in-graph","pulse-javascript-module-compile-failed","pulse-native-expansion-repeated","pulse-handler-async-required","pulse-project-compile-failed","pulse-canonical-compile-failed","pulse-canonical-pure-loop-unsupported","pulse-canonical-read-loop-unsupported","pulse-canonical-native-plan-failed","pulse-canonical-native-as-generation-failed","pulse-package-lowering-failed","pulse-native-import-unsupported","pulse-package-subpath-unsupported","pulse-package-reexport-lowering-deferred","pulse-application-entry-lifecycle-side-effect","pulse-package-binding-ownership-ambiguous","pulse-package-contract-not-recognized","pulse-request-forwarding-unavailable","pulse-request-forwarding-form-unsupported","internal-diagnostics","pulse-javascript-package-plan-missing","pulse-javascript-graph-edge-ambiguous","pulse-javascript-graph-module-missing","pulse-javascript-module-kind-unsupported","safety-diagnostics","pulse-javascript-module-outside-workspace","pulse-javascript-module-source-changed","pulse-build-out-unsafe","provider-diagnostics","pulse-provider-unsupported","pulse-provider-package-not-found","pulse-provider-toolchain-load-failed","pulse-provider-toolchain-invalid","pulse-build-provider-required","pulse-fastly-event-ingress-unsupported","pulse-fastly-event-emit-unsupported","pulse-fastly-backend-required","pulse-fastly-backend-bindings-invalid","pulse-fastly-kv-bindings-invalid","pulse-fastly-grip-fanout-backend-required","pulse-fastly-grip-publish-binding-required","toolchain-diagnostics","pulse-node-version-unsupported","pulse-fetch-implementation-unavailable","pulse-canonical-native-compile-failed","pulse-fastly-cli-unavailable","pulse-fastly-cli-inspection-failed","pulse-viceroy-unavailable","pulse-viceroy-inspection-failed","pulse-fastly-serve-start-failed","pulse-fastly-serve-start-timeout","pulse-fastly-request-timeout","schema-diagnostics","pulse-schema-compile-failed","pulse-schema-json-limits-invalid","pulse-schema-json-limit-literal-required","pulse-schema-json-depth-unsupported","pulse-canonical-schema-missing","pulse-schema-json-declarations-retired","pulse-schema-codec-realization-pending","pulse-canonical-schema-id-literal-required","pulse-schema-id-invalid","pulse-schema-required","pulse-schema-reference","pulse-schema-codecs-unavailable","pulse-response-case-missing","pulse-response-case-reference","pulse-response-descriptor-invalid","pulse-response-descriptor-literal-required","pulse-schema-id-duplicate","pulse-schema-source-required","pulse-schema-type-required","request-diagnostics","pulse-schema-content-type","pulse-schema-json-malformed","pulse-body-decode","pulse-request-body-invalid-utf8","pulse-schema-decode","pulse-body-too-large","pulse-request-deadline-exceeded","pulse-request-clock-invalid","pulse-request-body-ownership","pulse-transform-headers-invalid","pulse-transform-input-limit","pulse-transform-utf8-invalid","pulse-request-forwarding-headers-invalid","pulse-request-body-too-large","runtime-diagnostics","pulse-fetch-schema-without-json","pulse-package-snapshot-invalid","pulse-package-snapshot-unavailable","pulse-package-operation-failed","pulse-transform-chunk-invalid","pulse-transform-output-limit","pulse-transform-read-limit","pulse-transform-closed","pulse-transform-eof-required","pulse-request-forwarding-chunk-invalid","pulse-request-forwarding-redirect","pulse-body-unavailable","pulse-opaque-body-inspection","pulse-response-encode","pulse-schema-encode","pulse-fetch-timeout","pulse-fetch-network","pulse-fetch-url-invalid","pulse-continuation-expired","pulse-continuation-double-resume","configuration-diagnostics","pulse-package-binding-invalid","config-diagnostics","pulse-transform-config-invalid","pulse-request-forwarding-config-invalid"]},
+    {"source":"docs/reference/environment.md","route":"reference/environment/","sha256":"4bc44c47a99b2d72dd7a7bd7884a2730739e0dda9b4341e4eb7e00523b5fe0db","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["environment-variable-reference","index","supported-tooling-configuration","pulse-fastly-bin","pulse-viceroy-bin","pulse-profile","contributor-and-test-only-configuration","pulsewasm-seal-worker-layout","pulse-release-shared-pack","pulse-release-shared-pack-sha256","pulse-release-feature-report-dir","pulsewasm-suite-task","pulse-b02-baseline-root","pulse-b02-usage-dir","pulse-b03-usage-dir","pulse-release-ref","pulse-release-sha","pulsewasm-artifacts-dir","pulsewasm-test-tmp-root","pulse-fastly-reality-evidence","pulse-four-mode-evidence","pulse-source-revision","pulse-source-identity-kind","pulse-source-digest-sha256","pulse-source-file-count","pulse-fake-fastly-capture","pulse-fake-viceroy-capture","pulse-es256-reproduction-root","pulse-es256-reproduction-archive","pulse-rust-cargo","pulse-rustc","pulsewasm-mem03-base","standard-process-variables"]},
+    {"source":"docs/reference/handler-authoring.md","route":"reference/handler-authoring/","sha256":"c29bdf06a5d218027a4ad0c65a892e20bd52b282b8d4df136b1f5e3927d9f9b1","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["managed-handler-typescript-and-javascript","one-source-model","native-language-boundary","why-handlers-are-async-shaped","trusted-awaits","ctxparallel-is-an-explicit-portable-group","static-application-boundaries","router-topology-and-terminal-transfer","json-and-body-ownership","supported-imports-and-extension-boundaries","how-native-ineligibility-is-reported"]},
+    {"source":"docs/reference/project-config.md","route":"reference/project-config/","sha256":"14eab0fff9616772c792de9c5a703cc5d1853afd6b2183039a38acaae22c2020","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["project-configuration-reference","conventional-pulseconfigts","project-and-provider-selection","entry","provider","outdir","reporting","cryptographic-requirements","pulsecrypto","crypto","json-schema-policy","schemas","schemascontenttypepolicy","schemasmaxbytes","local-development","dev","devhost","devport","devwatch","devmaxbodybytes","devnetworkfetch","devconfig","devsecrets","devkv","devfetches","node-provider-options","nodebindingspackages","nodebodytransform","nodegeneratedoutput","nodebodyforwarding","nodemaxdurationms","nodebindingss3","fastly-provider-options","fastlybodyforwarding","fastlybodyforwardingrequestmaxbytes","fastlybodyforwardingresponsemaxbytes","fastlymaxwasmbytes","fastlybuildmaxwasmbytes","fastlymaxdurationms","fastlybindingss3","fastlyconfigstore","fastlysecretstore","fastlykv","fastlybackends","fastlydynamicbackends","fastlygrip","fastlygripfanoutbackend","fastlygrippublishendpoint","fastlygrippublishurl","fastlygrippublishbackend","fastlygripauthentication","fastlygripauthenticationscheme","fastlygripauthenticationsecretref","fastlygripdirecthold","fastlyname","fastlydescription","fastlyauthors","fastlylocal","fastlylocalnetworkfetch","fastly-profile-example","safety-invariants"]},
+    {"source":"docs/reference/shell-completion.md","route":"reference/shell-completion/","sha256":"4ccf965330762b54a94c0def90b6e57e9dfaf49b66ba827c6dded45e8ac592ed","section":"reference","hiddenInNavigation":false,"hiddenInSearch":false,"anchors":["shell-completion","generate-from-the-installed-cli","install-persistently"]}
+  ],
+  "sourceAliases": {
+    "examples/README.md": "docs/examples.md"
+  },
+  "routeAliases": [
+    {
+      "route": "alpha-scope/",
+      "target": "preview-scope/"
+    },
+    {
+      "route": "maintainers/compiler-efficiency-p01/",
+      "target": "maintainers/testing/"
+    }
+  ],
+  "sourceAssets": [
+    {
+      "source": "docs/fixtures/inspect-fetch-composition.selected.json",
+      "route": "fixtures/inspect-fetch-composition.selected.json",
+      "sha256": "f17b58333c389b402b58c687e4ac262c84e33062b6e99d84223f27871be9a7a5"
+    },
+    {
+      "source": "docs/maintainers/maintenance-policy.json",
+      "route": "maintainers/maintenance-policy.json",
+      "sha256": "e44ff8b48784d35021afe18511c7a8ace72272352087c03f4c37d913e435cb6b"
+    },
+    {
+      "source": "docs/maintainers/plugin-readiness.json",
+      "route": "maintainers/plugin-readiness.json",
+      "sha256": "f42e378da9506ce5d29b57f3eaa3b899f296a6b69dad874cbf060aeac7555fc6"
+    },
+    {
+      "source": "docs/reference/cli-spec.json",
+      "route": "reference/cli-spec.json",
+      "sha256": "e4754048b7f0e359c0257537042e9aaaa1a854670a3d73d677d2e829d89f98b1"
+    },
+    {
+      "source": "docs/reference/documentation-versions.json",
+      "route": "reference/documentation-versions.json",
+      "sha256": "85b01226e80c029d6d8e8153c9cb60d547874da94bc0c999550fbdc426a1c138"
+    },
+    {
+      "source": "docs/reference/project-config.schema.json",
+      "route": "reference/project-config.schema.json",
+      "sha256": "425170f29ec4aef774e67084bff0d21d459337864a250f66d1cc805bd1c28e8d"
+    },
+    {
+      "source": "docs/reference/release-manifest.json",
+      "route": "reference/release-manifest.json",
+      "sha256": "b0375c179d283499d00667a7126aa10bb91e73d97946940d382bf614b7469378"
+    }
+  ],
+  "siteAssets": [
+    {
+      "source": "scripts/documentation-site/boot.js",
+      "sha256": "ef97d12b7cd7f31c987a4e1294733cc314747816ae5aaf5568a1da911c885017"
+    },
+    {
+      "source": "scripts/documentation-site/favicon.svg",
+      "sha256": "2980fb7d0c1147bc3d53214201a54abfeffc3a210abd060b6b41f22ce74966d7"
+    },
+    {
+      "source": "scripts/documentation-site/network-field.js",
+      "sha256": "f9a5087c90aafe9de88554bacbfdc226f164e0a41a14dd0172b57652809499ea"
+    },
+    {
+      "source": "scripts/documentation-site/redirect.js",
+      "sha256": "5822233e07f0dde8fb931648038f2704fbbae97a045f84299018c28ec3b58c49"
+    },
+    {
+      "source": "scripts/documentation-site/site.css",
+      "sha256": "f706ce34a59002ba07b8ed4c4227bfb352e47b2c6d32ffdb1978a2183060ff49"
+    },
+    {
+      "source": "scripts/documentation-site/site.js",
+      "sha256": "faf5cae66a46d49f3bcd68cb4ff5d6317e57eef00890ef2f047c695777bbc739"
+    },
+    {
+      "source": "scripts/documentation-site/syntax-dark.css",
+      "sha256": "6f88160fffc0378766034d5c58bc7c42da7e17dc2385654f0b4781562aa8cba7"
+    },
+    {
+      "source": "scripts/documentation-site/tokens.css",
+      "sha256": "4bc3472b90a291b6767131e271e3736e496fafdd75c0fa1ab0cdb3a734d55fe1"
+    }
+  ],
+  "archives": [
+    {
+      "segment": "v1.0.0-beta.8",
+      "source": "release/documentation-site-archives/v1.0.0-beta.8",
+      "fileCount": 104,
+      "bytes": 4744221,
+      "treeSha256": "228a5168baab2fd353875cbb23c64c63210655bcf8d6ab0310c16dcda0ba5511",
+      "pages": 82,
+      "localLinksValidated": 20036,
+      "siteAssets": [
+        "assets/tokens.css",
+        "assets/syntax-dark.css",
+        "assets/site.css",
+        "assets/boot.js",
+        "assets/redirect.js",
+        "assets/site.js",
+        "assets/network-field.js",
+        "assets/favicon.svg"
+      ],
+      "sourceAssets": [
+        {
+          "source": "docs/fixtures/inspect-fetch-composition.selected.json",
+          "output": "fixtures/inspect-fetch-composition.selected.json"
+        },
+        {
+          "source": "docs/maintainers/maintenance-policy.json",
+          "output": "maintainers/maintenance-policy.json"
+        },
+        {
+          "source": "docs/maintainers/plugin-readiness.json",
+          "output": "maintainers/plugin-readiness.json"
+        },
+        {
+          "source": "docs/reference/cli-spec.json",
+          "output": "reference/cli-spec.json"
+        },
+        {
+          "source": "docs/reference/documentation-versions.json",
+          "output": "reference/documentation-versions.json"
+        },
+        {
+          "source": "docs/reference/project-config.schema.json",
+          "output": "reference/project-config.schema.json"
+        },
+        {
+          "source": "docs/reference/release-manifest.json",
+          "output": "reference/release-manifest.json"
+        }
+      ],
+      "productionStorageVerified": false
+    },
+    {
+      "segment": "v1.0.0-beta.7",
+      "source": "release/documentation-site-archives/v1.0.0-beta.7",
+      "fileCount": 104,
+      "bytes": 4820991,
+      "treeSha256": "aa3e123c2c29407eec92a7ddb3f24a89b0ac651ce54a941f5c028f9e2b831cbb",
+      "pages": 83,
+      "localLinksValidated": 20270,
+      "siteAssets": [
+        "assets/tokens.css",
+        "assets/syntax-dark.css",
+        "assets/site.css",
+        "assets/boot.js",
+        "assets/redirect.js",
+        "assets/site.js",
+        "assets/network-field.js",
+        "assets/favicon.svg"
+      ],
+      "sourceAssets": [
+        {
+          "source": "docs/fixtures/inspect-fetch-composition.selected.json",
+          "output": "fixtures/inspect-fetch-composition.selected.json"
+        },
+        {
+          "source": "docs/maintainers/maintenance-policy.json",
+          "output": "maintainers/maintenance-policy.json"
+        },
+        {
+          "source": "docs/maintainers/plugin-readiness.json",
+          "output": "maintainers/plugin-readiness.json"
+        },
+        {
+          "source": "docs/reference/cli-spec.json",
+          "output": "reference/cli-spec.json"
+        },
+        {
+          "source": "docs/reference/documentation-versions.json",
+          "output": "reference/documentation-versions.json"
+        },
+        {
+          "source": "docs/reference/project-config.schema.json",
+          "output": "reference/project-config.schema.json"
+        },
+        {
+          "source": "docs/reference/release-manifest.json",
+          "output": "reference/release-manifest.json"
+        }
+      ],
+      "productionStorageVerified": false
+    },
+    {
+      "segment": "v1.0.0-beta.6",
+      "source": "release/documentation-site-archives/v1.0.0-beta.6",
+      "fileCount": 103,
+      "bytes": 4660748,
+      "treeSha256": "393727681e7139fe86ab89faa7e2382f876318ae66075f1b6f02b846d5228df6",
+      "pages": 82,
+      "localLinksValidated": 19733,
+      "siteAssets": [
+        "assets/tokens.css",
+        "assets/syntax-dark.css",
+        "assets/site.css",
+        "assets/boot.js",
+        "assets/redirect.js",
+        "assets/site.js",
+        "assets/network-field.js",
+        "assets/favicon.svg"
+      ],
+      "sourceAssets": [
+        {
+          "source": "docs/fixtures/inspect-fetch-composition.selected.json",
+          "output": "fixtures/inspect-fetch-composition.selected.json"
+        },
+        {
+          "source": "docs/maintainers/maintenance-policy.json",
+          "output": "maintainers/maintenance-policy.json"
+        },
+        {
+          "source": "docs/maintainers/plugin-readiness.json",
+          "output": "maintainers/plugin-readiness.json"
+        },
+        {
+          "source": "docs/reference/cli-spec.json",
+          "output": "reference/cli-spec.json"
+        },
+        {
+          "source": "docs/reference/documentation-versions.json",
+          "output": "reference/documentation-versions.json"
+        },
+        {
+          "source": "docs/reference/project-config.schema.json",
+          "output": "reference/project-config.schema.json"
+        },
+        {
+          "source": "docs/reference/release-manifest.json",
+          "output": "reference/release-manifest.json"
+        }
+      ],
+      "productionStorageVerified": false
+    },
+    {
+      "segment": "v1.0.0-beta.4",
+      "source": "release/documentation-site-archives/v1.0.0-beta.4",
+      "fileCount": 102,
+      "bytes": 3982257,
+      "treeSha256": "d8aa23be1eb515dff55a57007f6135f2328e0c979ade8f346c2d887b41b3137d",
+      "pages": 81,
+      "localLinksValidated": 19153,
+      "siteAssets": [
+        "assets/tokens.css",
+        "assets/syntax-dark.css",
+        "assets/site.css",
+        "assets/boot.js",
+        "assets/redirect.js",
+        "assets/site.js",
+        "assets/network-field.js",
+        "assets/favicon.svg"
+      ],
+      "sourceAssets": [
+        {
+          "source": "docs/fixtures/inspect-fetch-composition.selected.json",
+          "output": "fixtures/inspect-fetch-composition.selected.json"
+        },
+        {
+          "source": "docs/maintainers/maintenance-policy.json",
+          "output": "maintainers/maintenance-policy.json"
+        },
+        {
+          "source": "docs/maintainers/plugin-readiness.json",
+          "output": "maintainers/plugin-readiness.json"
+        },
+        {
+          "source": "docs/reference/cli-spec.json",
+          "output": "reference/cli-spec.json"
+        },
+        {
+          "source": "docs/reference/documentation-versions.json",
+          "output": "reference/documentation-versions.json"
+        },
+        {
+          "source": "docs/reference/project-config.schema.json",
+          "output": "reference/project-config.schema.json"
+        },
+        {
+          "source": "docs/reference/release-manifest.json",
+          "output": "reference/release-manifest.json"
+        }
+      ],
+      "productionStorageVerified": false
+    },
+    {
+      "segment": "v1.0.0-beta.3",
+      "source": "release/documentation-site-archives/v1.0.0-beta.3",
+      "fileCount": 102,
+      "bytes": 3960118,
+      "treeSha256": "d65a7c368a263b18a2eed444968336110bddf34d28236c36b41929f6b0a1e709",
+      "pages": 81,
+      "localLinksValidated": 19142,
+      "siteAssets": [
+        "assets/tokens.css",
+        "assets/syntax-dark.css",
+        "assets/site.css",
+        "assets/boot.js",
+        "assets/redirect.js",
+        "assets/site.js",
+        "assets/network-field.js",
+        "assets/favicon.svg"
+      ],
+      "sourceAssets": [
+        {
+          "source": "docs/fixtures/inspect-fetch-composition.selected.json",
+          "output": "fixtures/inspect-fetch-composition.selected.json"
+        },
+        {
+          "source": "docs/maintainers/maintenance-policy.json",
+          "output": "maintainers/maintenance-policy.json"
+        },
+        {
+          "source": "docs/maintainers/plugin-readiness.json",
+          "output": "maintainers/plugin-readiness.json"
+        },
+        {
+          "source": "docs/reference/cli-spec.json",
+          "output": "reference/cli-spec.json"
+        },
+        {
+          "source": "docs/reference/documentation-versions.json",
+          "output": "reference/documentation-versions.json"
+        },
+        {
+          "source": "docs/reference/project-config.schema.json",
+          "output": "reference/project-config.schema.json"
+        },
+        {
+          "source": "docs/reference/release-manifest.json",
+          "output": "reference/release-manifest.json"
+        }
+      ],
+      "productionStorageVerified": false
+    },
+    {
+      "segment": "v1.0.0-beta.2",
+      "source": "release/documentation-site-archives/v1.0.0-beta.2",
+      "fileCount": 102,
+      "bytes": 3949850,
+      "treeSha256": "4937ac6c8be8b7534abf2e6a8c97aa32e9b386cdc5d22e73436c194acfe71bac",
+      "pages": 81,
+      "localLinksValidated": 19140,
+      "siteAssets": [
+        "assets/tokens.css",
+        "assets/syntax-dark.css",
+        "assets/site.css",
+        "assets/boot.js",
+        "assets/redirect.js",
+        "assets/site.js",
+        "assets/network-field.js",
+        "assets/favicon.svg"
+      ],
+      "sourceAssets": [
+        {
+          "source": "docs/fixtures/inspect-fetch-composition.selected.json",
+          "output": "fixtures/inspect-fetch-composition.selected.json"
+        },
+        {
+          "source": "docs/maintainers/maintenance-policy.json",
+          "output": "maintainers/maintenance-policy.json"
+        },
+        {
+          "source": "docs/maintainers/plugin-readiness.json",
+          "output": "maintainers/plugin-readiness.json"
+        },
+        {
+          "source": "docs/reference/cli-spec.json",
+          "output": "reference/cli-spec.json"
+        },
+        {
+          "source": "docs/reference/documentation-versions.json",
+          "output": "reference/documentation-versions.json"
+        },
+        {
+          "source": "docs/reference/project-config.schema.json",
+          "output": "reference/project-config.schema.json"
+        },
+        {
+          "source": "docs/reference/release-manifest.json",
+          "output": "reference/release-manifest.json"
+        }
+      ],
+      "productionStorageVerified": false
+    },
+    {
+      "segment": "v1.0.0-beta.1",
+      "source": "release/documentation-site-archives/v1.0.0-beta.1",
+      "fileCount": 101,
+      "bytes": 3827263,
+      "treeSha256": "a550aa3385bd6a57e8d0a884b958ea76451b75c624bac2124931eb8c9bbe30b9",
+      "pages": 80,
+      "localLinksValidated": 18657,
+      "siteAssets": [
+        "assets/tokens.css",
+        "assets/syntax-dark.css",
+        "assets/site.css",
+        "assets/boot.js",
+        "assets/redirect.js",
+        "assets/site.js",
+        "assets/network-field.js",
+        "assets/favicon.svg"
+      ],
+      "sourceAssets": [
+        {
+          "source": "docs/fixtures/inspect-fetch-composition.selected.json",
+          "output": "fixtures/inspect-fetch-composition.selected.json"
+        },
+        {
+          "source": "docs/maintainers/maintenance-policy.json",
+          "output": "maintainers/maintenance-policy.json"
+        },
+        {
+          "source": "docs/maintainers/plugin-readiness.json",
+          "output": "maintainers/plugin-readiness.json"
+        },
+        {
+          "source": "docs/reference/cli-spec.json",
+          "output": "reference/cli-spec.json"
+        },
+        {
+          "source": "docs/reference/documentation-versions.json",
+          "output": "reference/documentation-versions.json"
+        },
+        {
+          "source": "docs/reference/project-config.schema.json",
+          "output": "reference/project-config.schema.json"
+        },
+        {
+          "source": "docs/reference/release-manifest.json",
+          "output": "reference/release-manifest.json"
+        }
+      ],
+      "productionStorageVerified": false
+    }
+  ],
+  "unpublishedDocumentationReleases": [
+    {
+      "version": "1.0.0-beta.5",
+      "sourceTag": "v1.0.0-beta.5",
+      "sourceCommit": "91cc3145e7ad4bec5d94c228d95016b0f77d04fd",
+      "npmPublished": true,
+      "exactLinkPolicy": "preserve-exact-no-redirect",
+      "evidence": "wasm/test/release/documentation-hosted-history-d01-2026-09-25.md",
+      "reason": "Recorded docs deployment stopped before the beta.5 exact tree; beta.5 is not a docs recovery target. Direct storage absence was not established. Preserve npm/Git history and use installed CLI docs or tagged source for unavailable exact links."
+    }
+  ]
+}
