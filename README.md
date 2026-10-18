@@ -14,8 +14,14 @@ is retained and the old Pulse deployment workflow is disabled; downtime is accep
 The backup has not been inspected or restore-tested here. Recovery from that backup
 is owner-managed, not the automated manifest-based rollback path.
 
-Each production dispatch verifies through GitHub that the old workflow remains
+The reviewed `pulse-writer-retirement.json` identifies old workflow ID `328773030`
+from its historical run, not from a live disabled-state observation. Retirement
+on Pulse `latest` removes source only; `main`, tags and historical refs may still
+contain the writer. Each production dispatch uses that stable numeric identity
+and verifies through GitHub that the old workflow remains
 disabled and has no queued/running/waiting deployment before any storage write.
+A missing workflow (including HTTP 404), identity mismatch, unknown state or
+unavailable API fails closed. File deletion alone never authorizes delivery.
 Keep it disabled throughout the handoff. The website workflow serializes its own
 writes and never runs automatically on merge.
 
@@ -269,3 +275,10 @@ is also disabled with a placeholder origin. Actual provider capture, public
 restore/staging, credential/service configuration and writer activation require
 the infrastructure owner's separately reviewed rollout evidence.
 
+
+The legacy `capture-source-baseline.cjs` audit deliberately rejects source-only
+Pulse revisions without their historical renderer. It remains supported for the
+pinned beta.9 baseline only. Future source-contract revisions must use importer
+provenance and website-rendered checks; a new cross-renderer anchor baseline is
+not implemented or implicitly promised by this legacy tool. Do not regenerate
+or overwrite the historical fixture with source-only inventory.

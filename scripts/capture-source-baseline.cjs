@@ -30,6 +30,8 @@ function files(directory, prefix = '') {
     return entry.isDirectory() ? files(path.join(directory, entry.name), relative + '/') : [relative];
   }).sort();
 }
+assert(fs.existsSync(path.join(root, 'scripts/build-docs-site.cjs')),
+  'Legacy baseline capture requires a trusted historical Pulse checkout with its renderer. Source-contract-only revisions are unsupported: use the website importer provenance and rendered verification; do not overwrite historical baselines or claim legacy anchor parity.');
 const builder = require(path.join(root, 'scripts/build-docs-site.cjs'));
 const system = require(path.join(root, 'scripts/documentation-system.cjs'));
 const release = json('release/pulse-release-manifest.json');
