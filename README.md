@@ -51,9 +51,9 @@ used by this owner-managed recovery path.
 After human review and merge:
 
 1. Keep the old Pulse workflow disabled and retain the existing owner backup.
-2. Select a successful main-push Website checks artifact at the beta.9 source.
-   The post-PR10 main artifact at `a25bd13f4021a49b63fb1cf7bc22a8b59223835c`
-   passed [checks](https://github.com/pulse-compute/website/actions/runs/39105210444).
+2. Select a successful main-push Website checks artifact at the beta.9 source
+   built after the first-publication fix, with its sealed exact snapshot. Earlier
+   landing-only artifacts cannot establish the previously unpublished exact tree.
 3. Manually dispatch Website delivery for landing and docs with that same artifact
    and `purge_mode: manual`. Existing protected-environment, npm/tag, artifact,
    origin-receipt and immutable-collision checks remain. Live CSP is checked separately.
