@@ -6,6 +6,7 @@ import { validateConfig, awsAdapter, filesystemAdapter, preparePurge, purgeMode,
 import { verifyRecovery, retainedApproval, restore } from './recovery.mjs';
 import { verifyBinding } from './github-artifact.mjs';
 import { verifyPreviousWriterIdle } from './owner-handoff.mjs';
+import { writeDeliveryPolicy } from './delivery-policy-output.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2), options = {};
 for (let i = 0; i < args.length; i += 2) {
@@ -17,7 +18,7 @@ const mode = purgeMode(options['--purge-mode']);
 if (![undefined, 'true', 'false'].includes(options['--verify-only'])) throw new Error('verify-only must be true or false');
 const verifyOnly = options['--verify-only'] === 'true';
 if (verifyOnly && options['--legacy-snapshot']) throw new Error('Use maintenance verify-rollback for the saved initial snapshot');
-const candidate = verifyArtifact(artifact); let adapter, purge, publicCheck;
+const candidate = verifyArtifact(artifact); let adapter, purge, publicCheck, binding = null;
 if (!options['--legacy-snapshot']) productionSourceGate(candidate, config);
 if (options['--driver'] === 'aws') {
   if (options['--retained-digest']) {
@@ -26,7 +27,7 @@ if (options['--driver'] === 'aws') {
     if (recovery.candidate.digest !== candidate.digest) throw new Error('Retained artifact differs');
   } else {
     if (!options['--binding']) throw new Error('Authenticated artifact binding required');
-    const binding = JSON.parse(readFileSync(resolve(options['--binding'])));
+    binding = JSON.parse(readFileSync(resolve(options['--binding'])));
     await verifyBinding(binding, candidate, process.env.GITHUB_TOKEN);
   }
   if (config.environment === 'website-production' && options['--config']) throw new Error('Production reads committed deployment.json only');
@@ -42,6 +43,12 @@ if (options['--driver'] === 'aws') {
 } else if (options['--driver'] === 'filesystem' && options['--storage']) {
   adapter = filesystemAdapter(resolve(options['--storage']));
 } else throw new Error('Explicit aws or filesystem --storage driver required');
+// The workflow's existing delivery-artifact upload retains these exact bytes,
+// including for verify-only or a later storage/public-check failure. Legacy
+// rollback restores different bytes, so its reference candidate is not exported.
+if (options['--report'] && !options['--legacy-snapshot']) writeDeliveryPolicy(candidate, {
+  phase, verifyOnly, binding, reportPath: resolve(options['--report']), summaryPath: process.env.GITHUB_STEP_SUMMARY,
+});
 let report;
 try {
   if (options['--legacy-snapshot']) {
