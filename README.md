@@ -13,7 +13,19 @@ remains in Pulse; the current tooling differences and remaining blockers are bel
 `activeWriter` records the last reviewed owner; it does not assert that the old
 workflow is running. Nathan reports that workflow disabled. Disabling it does
 not drain an already running or queued job; confirm it is idle before activation.
-Merging this implementation does not activate a writer or deploy anything.
+Nathan has authorized enabling the website writer, but the mandatory saved-backup
+identity and exact-release receipts are not available in this checkout. Keep the
+configuration disabled until those real inputs can populate the maintenance-window
+approval; setting the flag alone would fail the production gate. Merging the
+manual-purge default below does not activate a writer or deploy anything.
+
+To complete that authorized configuration change, provide the location of the
+**existing** backup containing its object bytes, response metadata, `plan.json`
+and `recovery.json`, plus the reviewed SHA-256 of `recovery.json`. If it uses a
+different format, supply that existing inventory and metadata for reconciliation.
+The verification must establish preservation of beta.9 and historical exact trees.
+Confirm no old Pulse deployment is running or queued; the reported disabled
+workflow alone does not establish this. No new backup or preview exercise is needed.
 
 The reviewed production target is **Pulse beta.9**, tag `v1.0.0-beta.9`, commit
 `fda16de1b3520c65cc62574878727e753ade850c`, recorded as `productionSource`.
@@ -65,9 +77,9 @@ or PRs. The manual protected workflow remains the only production delivery entry
 
 ## Manual purge and truthful completion
 
-Website delivery defaults to `purge_mode: automatic`: missing credentials,
-purge API errors and public verification failures remain errors. Choose
-`purge_mode: manual` explicitly to upload without purge credentials. Storage
+Website delivery defaults to the explicit `purge_mode: manual` choice because
+this handoff has no purge token. Selecting `automatic` still requires credentials;
+missing credentials, purge API errors and public verification failures remain errors. Storage
 bytes and metadata are still read back and verified; all source, artifact,
 immutable-collision, npm, exact-release and active-response-policy gates remain.
 The report and Actions summary then say `storage: verified` and

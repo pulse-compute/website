@@ -23,7 +23,7 @@ on:
         description: Manual leaves cache freshness pending your flush and verification
         required: true
         type: choice
-        default: automatic
+        default: manual
         options: [automatic, manual]
       verify_only:
         description: Verify the same delivered artifact after manual flush; no upload or purge
