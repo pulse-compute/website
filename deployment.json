@@ -24,7 +24,7 @@
       "disabledReportedByOwner": true,
       "checkBeforeDispatch": true
     },
-    "exactVerification": "origin-legacy-receipt-before-docs-writes"
+    "exactVerification": "origin-receipt-or-first-publication"
   },
   "retainedArtifacts": {},
   "recoveryApprovals": {},

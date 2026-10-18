@@ -42,7 +42,12 @@ export function object(path, bytes) {
   const { phases, cacheClass } = policy(path);
   return { path, phases, cacheClass, contentType: contentType(path), cacheControl: cache[cacheClass], bytes: bytes.length, sha256: hash(bytes) };
 }
-export function seal({ root, output, source, production = false, build = null }) {
+export function exactObject(path, bytes, tag) {
+  safePath(path);
+  if (!/^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(tag) || !path.startsWith(`${tag}/`)) throw new Error('Exact snapshot outside selected release');
+  return { path, bytes: bytes.length, sha256: hash(bytes), contentType: contentType(path), cacheControl: cache.immutable };
+}
+export async function seal({ root, output, source, production = false, build = null }) {
   const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
   if (git('status', '--porcelain', '--untracked-files=normal')) throw new Error('Seal requires a clean website checkout');
   const lockBytes = readFileSync(join(root, 'source-lock.json')), lock = JSON.parse(lockBytes);
@@ -79,9 +84,12 @@ export function seal({ root, output, source, production = false, build = null })
       dependencies: pkg.dependencies || {}, optionalDependencies: pkg.optionalDependencies || {}, peerDependencies: pkg.peerDependencies || {} };
   })));
   put('source-lock.json', lockBytes); put('import-manifest.json', json(receipt)); put('release-manifest.json', releaseBytes);
+  const { buildExactSnapshot } = await import('./exact-snapshot.mjs');
+  buildExactSnapshot({ root, output: join(output, 'exact'), tag: lock.tag, releaseBytes, websiteCommit: git('rev-parse', 'HEAD'), sourceCommit: lock.commit, files, json });
+  const exactObjects = files(join(output, 'exact')).map(path => exactObject(path, readFileSync(join(output, 'exact', path)), lock.tag));
   const scripts = new Set(), styles = new Set();
-  for (const path of files(join(output, 'site')).filter((path) => path.endsWith('.html'))) {
-    const html = readFileSync(join(output, 'site', path), 'utf8');
+  for (const path of files(output).filter((path) => path.endsWith('.html'))) {
+    const html = readFileSync(join(output, path), 'utf8');
     for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) if (!/\bsrc\s*=/.test(match[1]) && match[2]) scripts.add(`'sha256-${createHash('sha256').update(match[2]).digest('base64')}'`);
     for (const match of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) styles.add(`'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`);
   }
@@ -91,7 +99,7 @@ export function seal({ root, output, source, production = false, build = null })
   const entries = files(join(output, 'site')).map((path) => object(path, readFileSync(join(output, 'site', path))));
   const evidence = ['source-lock.json', 'import-manifest.json', 'release-manifest.json', 'response-policy.json', 'package-facts.json'].map((path) => ({ path, sha256: hash(readFileSync(join(output, path))) }));
   put('artifact.json', json({ schemaVersion: 'pulse.website-artifact.v1', website: { repository: 'pulse-compute/website', commit: git('rev-parse', 'HEAD'), tree: git('rev-parse', 'HEAD^{tree}') },
-    source: { ...lock, tree: receipt.tree }, production, build, runtime: { node: process.version }, inputs, evidence, objects: entries }));
+    source: { ...lock, tree: receipt.tree }, production, build, runtime: { node: process.version }, inputs, evidence, exactObjects, objects: entries }));
   return verifyArtifact(output);
 }
 export function verifyArtifact(root, expected = {}) {
@@ -110,6 +118,16 @@ export function verifyArtifact(root, expected = {}) {
     safePath(entry.path); paths.push(`site/${entry.path}`);
     const actual = object(entry.path, readFileSync(join(root, 'site', entry.path)));
     if (JSON.stringify(actual) !== JSON.stringify(entry)) throw new Error(`Object bytes/metadata mismatch: ${entry.path}`);
+  }
+  if (manifest.exactObjects !== undefined) {
+    if (!Array.isArray(manifest.exactObjects) || !manifest.exactObjects.length) throw new Error('Invalid exact snapshot inventory');
+    for (const entry of manifest.exactObjects) {
+      paths.push(`exact/${safePath(entry.path)}`);
+      if (JSON.stringify(exactObject(entry.path, readFileSync(join(root, 'exact', entry.path)), manifest.source.tag)) !== JSON.stringify(entry)) throw new Error(`Exact snapshot bytes/metadata mismatch: ${entry.path}`);
+    }
+    for (const name of ['index.html', 'getting-started/index.html', 'reference/cli/index.html', 'release-manifest.json', 'site-version-manifest.json', 'pagefind/pagefind.js', 'favicon.svg']) {
+      if (!manifest.exactObjects.some(e => e.path === `${manifest.source.tag}/${name}`)) throw new Error(`Missing exact snapshot object: ${name}`);
+    }
   }
   if (JSON.stringify(manifest.evidence?.map((entry) => entry.path)) !== JSON.stringify(['source-lock.json', 'import-manifest.json', 'release-manifest.json', 'response-policy.json', 'package-facts.json'])) throw new Error('Incomplete artifact evidence');
   for (const entry of manifest.evidence) {
@@ -132,7 +150,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const root = fileURLToPath(new URL('../', import.meta.url));
   const action = process.argv[2];
   const build = process.env.GITHUB_RUN_ID ? { runId: Number(process.env.GITHUB_RUN_ID), attempt: Number(process.env.GITHUB_RUN_ATTEMPT), event: process.env.GITHUB_EVENT_NAME } : null;
-  const result = action === 'seal' ? seal({ root, output: resolve(process.argv[3] || '.pulse-site-artifact'), source: resolve(process.env.PULSE_SOURCE_DIR || '.pulse-source'), production: process.env.PULSE_SITE_PRODUCTION === '1', build })
+  const result = action === 'seal' ? await seal({ root, output: resolve(process.argv[3] || '.pulse-site-artifact'), source: resolve(process.env.PULSE_SOURCE_DIR || '.pulse-source'), production: process.env.PULSE_SITE_PRODUCTION === '1', build })
     : action === 'verify' ? verifyArtifact(resolve(process.argv[3] || '.pulse-site-artifact')) : (() => { throw new Error('Use seal or verify [directory]'); })();
   console.log(JSON.stringify({ digest: result.digest, commit: result.manifest.website.commit, objects: result.manifest.objects.length }));
 }

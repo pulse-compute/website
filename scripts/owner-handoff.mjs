@@ -1,4 +1,4 @@
-import { hash, cache, safePath } from './artifact.mjs';
+import { hash, cache, safePath, json } from './artifact.mjs';
 import { extname } from 'node:path';
 
 // Original Pulse renderer response types, not the new website renderer's types.
@@ -14,7 +14,7 @@ export function ownerHandoff(config) {
       || r.recovery !== 'owner-managed' || r.downtimeAccepted !== true
       || r.writer?.previous !== 'pulse-compute/pulse' || r.writer.next !== config.repository
       || r.writer.disabledReportedByOwner !== true || r.writer.checkBeforeDispatch !== true
-      || r.exactVerification !== 'origin-legacy-receipt-before-docs-writes'
+      || !['origin-legacy-receipt-before-docs-writes', 'origin-receipt-or-first-publication'].includes(r.exactVerification)
       || r.sourceCommit !== config.productionSource?.commit
       || !/^[a-f0-9]{40}$/.test(r.sourceCommit || '')
       || 'snapshotSha256' in r || 'oldRunsDrained' in r.writer) throw new Error('Invalid owner-attested handoff');
@@ -47,7 +47,7 @@ export async function originExactProof(candidate, config, adapter) {
   if (commit !== config.productionSource.commit || version !== config.productionSource.releaseVersion) throw new Error('Origin proof source differs');
   const receiptPath = `deployments/v${version}.json`;
   const stored = await adapter.read(`${config.objectPrefix}/${receiptPath}`);
-  if (!stored) throw new Error('Existing origin release receipt required');
+  if (!stored) return websiteExactProof(candidate, config, adapter);
   const r = JSON.parse(stored.body), prefix = `v${version}/`;
   if (r.schemaVersion !== 'pulse.documentation-deployment-receipt.v1' || r.releaseVersion !== version
       || r.releaseTag !== `v${version}` || r.source?.commit !== commit
@@ -70,4 +70,45 @@ export async function originExactProof(candidate, config, adapter) {
     if (!paths.includes(prefix + file)) throw new Error(`Origin receipt missing ${file}`);
   }
   return { receiptPath, receiptSha256: hash(stored.body), sourceCommit: commit, objects };
+}
+
+// A new publication receipt describes website bytes, never a fabricated legacy
+// deployment. Existing receipts take precedence over a newly rendered candidate.
+async function websiteExactProof(candidate, config, adapter) {
+  const { releaseVersion, commit, tag } = candidate.manifest.source;
+  const receiptPath = `deployments/website-exact/${tag}.json`;
+  const stored = await adapter.read(`${config.objectPrefix}/${receiptPath}`);
+  let proof, body;
+  if (stored) {
+    if (stored.contentType !== 'application/json; charset=utf-8' || stored.cacheControl !== cache.immutable) throw new Error('Website exact receipt metadata differs');
+    proof = JSON.parse(stored.body); body = stored.body;
+    if (proof.schemaVersion !== 'pulse.website-first-publication.v1' || proof.sourceCommit !== commit
+        || proof.releaseVersion !== releaseVersion || !/^[a-f0-9]{64}$/.test(proof.artifactSha256 || '')
+        || !/^[a-f0-9]{40}$/.test(proof.websiteCommit || '') || !Array.isArray(proof.objects) || !proof.objects.length) throw new Error('Website exact receipt identity differs');
+  } else {
+    if (await adapter.read(`${config.objectPrefix}/deployments/exact/${tag}.json`)) throw new Error('Existing preservation receipt requires its reviewed preservation path');
+    if (!candidate.manifest.exactObjects?.length) throw new Error('First publication requires a checked artifact with an exact snapshot; historical receipt required for older artifacts');
+    proof = { schemaVersion: 'pulse.website-first-publication.v1', releaseVersion, sourceCommit: commit,
+      websiteCommit: candidate.manifest.website.commit, artifactSha256: candidate.digest, objects: candidate.manifest.exactObjects };
+    body = json(proof);
+  }
+  const paths = proof.objects.map(e => e.path);
+  if (new Set(paths).size !== paths.length || JSON.stringify(paths) !== JSON.stringify([...paths].sort())) throw new Error('Website exact inventory differs');
+  for (const file of ['index.html', 'getting-started/index.html', 'reference/cli/index.html', 'release-manifest.json', 'site-version-manifest.json', 'pagefind/pagefind.js', 'favicon.svg']) {
+    if (!paths.includes(`${tag}/${file}`)) throw new Error(`Website exact receipt missing ${file}`);
+  }
+  for (const e of proof.objects) {
+    safePath(e.path);
+    if (!e.path.startsWith(`${tag}/`) || !/^[a-f0-9]{64}$/.test(e.sha256 || '') || !Number.isSafeInteger(e.bytes) || e.bytes < 0
+        || e.cacheControl !== cache.immutable || typeof e.contentType !== 'string') throw new Error('Invalid website exact object');
+    const actual = await adapter.read(`${config.objectPrefix}/${e.path}`);
+    if ((!actual && stored) || (actual && (actual.body.length !== e.bytes || hash(actual.body) !== e.sha256
+        || actual.contentType !== e.contentType || actual.cacheControl !== e.cacheControl))) throw new Error(`Immutable exact collision or missing published object: ${e.path}`);
+  }
+  if (!stored) {
+    if (!adapter.listExact) throw new Error('First publication requires scoped exact inventory read');
+    for (const path of await adapter.listExact(tag)) if (!paths.includes(path)) throw new Error(`Unreceipted exact object outside candidate: ${path}`);
+  }
+  return { receiptPath, receiptSha256: hash(body), sourceCommit: commit, objects: proof.objects,
+    ...(stored ? {} : { pending: { body, entry: { path: receiptPath, bytes: body.length, sha256: hash(body), contentType: 'application/json; charset=utf-8', cacheControl: cache.immutable } } }) };
 }

@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSyn
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { hash, json, object, cache, verifyArtifact, safePath, files } from '../scripts/artifact.mjs';
+import { hash, json, object, cache, verifyArtifact, safePath, files, exactObject } from '../scripts/artifact.mjs';
 import { deliver, filesystemAdapter, productionGuard, awsOptions, awsAdapter, verifyNpm, verifyReleaseTag, verifyPublic, cdn, preparePurge, productionSourceGate, responsePolicyGate, exactProof } from '../scripts/delivery.mjs';
 import { validateRun, validateArtifact, selectArtifact, verifyBinding } from '../scripts/github-artifact.mjs';
 const sha = 'a'.repeat(40), sourceSha = 'b'.repeat(40), digest = 'c'.repeat(64);
@@ -295,4 +295,82 @@ test('forward publication rejects stale or absent production source before reads
     await assert.rejects(deliver({ ...f, config: { ...f.config, productionSource: source }, phase, mode: 'manual', adapter: { read: () => { calls++; }, put: () => { calls++; } } }), /production source/);
   }
   assert.equal(calls, 0);
+});
+
+function firstFixture(t) {
+  const f = fixture(t), production = JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url)));
+  f.config.cutover = { ...production.cutover, sourceCommit: sourceSha };
+  const paths = ['index.html', 'getting-started/index.html', 'reference/cli/index.html', 'release-manifest.json', 'site-version-manifest.json', 'pagefind/pagefind.js', 'favicon.svg'];
+  const manifest = structuredClone(f.candidate.manifest);
+  manifest.exactObjects = paths.map(p => `v1.2.3/${p}`).sort().map(path => {
+    f.put('exact/' + path, path); return exactObject(path, Buffer.from(path), 'v1.2.3');
+  });
+  f.put('artifact.json', json(manifest)); f.candidate = verifyArtifact(f.artifact);
+  return f;
+}
+test('first publication seals exact objects and new receipt before moving docs; retry and verification are read-only', async t => {
+  const f = firstFixture(t), writes = [];
+  const adapter = { ...f.adapter, put: async (...args) => { writes.push(args[0]); return f.adapter.put(...args); } };
+  const options = { ...f, adapter, phase: 'docs', mode: 'manual', retryOptions: instant };
+  await assert.rejects(deliver({ ...options, verifyOnly: true, publicCheck: async () => ({}) }), /verification cannot write/);
+  assert.equal(writes.length, 0);
+  const report = await deliver(options); assert.equal(report.storage.status, 'verified');
+  assert.equal(await f.adapter.read('pulse/deployments/v1.2.3.json'), null, 'no historical receipt fabricated');
+  const receipt = JSON.parse((await f.adapter.read('pulse/deployments/website-exact/v1.2.3.json')).body);
+  assert.equal(receipt.schemaVersion, 'pulse.website-first-publication.v1');
+  assert.equal(receipt.artifactSha256, f.candidate.digest);
+  assert.ok(writes.indexOf('pulse/deployments/website-exact/v1.2.3.json') < writes.indexOf('pulse/latest/index.html'));
+  const count = writes.length; await deliver(options); assert.equal(writes.length, count);
+  await deliver({ ...options, verifyOnly: true, publicCheck: async () => ({ checked: 1 }) }); assert.equal(writes.length, count);
+  // A newer theme can update latest without altering an already published tree.
+  const m = structuredClone(f.candidate.manifest), entry = m.exactObjects[0];
+  f.put('exact/' + entry.path, 'new theme'); Object.assign(entry, exactObject(entry.path, Buffer.from('new theme'), 'v1.2.3'));
+  f.put('artifact.json', json(m)); await deliver(options);
+  assert.equal((await adapter.read('pulse/' + entry.path)).body.toString(), entry.path);
+});
+test('unreceipted exact byte/metadata conflicts and extra keys fail before all writes', async t => {
+  for (const kind of ['bytes', 'contentType', 'cacheControl', 'extra']) {
+    const f = firstFixture(t), e = f.candidate.manifest.exactObjects[0]; let writes = 0;
+    await f.adapter.put('pulse/' + (kind === 'extra' ? 'v1.2.3/unknown.html' : e.path), Buffer.from(kind === 'bytes' ? 'conflict' : e.path),
+      { ...e, ...(kind === 'contentType' ? { contentType: 'text/plain' } : kind === 'cacheControl' ? { cacheControl: 'private' } : {}) });
+    await assert.rejects(deliver({ ...f, phase: 'docs', mode: 'manual', retryOptions: instant,
+      adapter: { ...f.adapter, put: async () => writes++ } }), /Immutable exact collision|outside candidate/);
+    assert.equal(writes, 0);
+  }
+});
+test('interrupted first publication resumes identical bytes; npm/tag/list failures never write', async t => {
+  const f = firstFixture(t); let fail = true; const writes = [];
+  const adapter = { ...f.adapter, put: async (...args) => {
+    if (fail && args[0].endsWith('reference/cli/index.html')) throw new Error('interrupted exact');
+    writes.push(args[0]); return f.adapter.put(...args);
+  } };
+  const options = { ...f, adapter, phase: 'docs', mode: 'manual', retryOptions: instant };
+  await assert.rejects(deliver({ ...options, npm: async () => { throw new Error('npm unavailable'); } }), /npm unavailable/);
+  await assert.rejects(deliver({ ...options, tag: async () => { throw new Error('tag unavailable'); } }), /tag unavailable/);
+  await assert.rejects(deliver({ ...options, adapter: { ...adapter, listExact: async () => { throw new Error('list denied'); } } }), /list denied/);
+  assert.equal(writes.length, 0);
+  await assert.rejects(deliver(options), /interrupted exact/);
+  assert.equal(await adapter.read('pulse/deployments/website-exact/v1.2.3.json'), null);
+  assert.equal(await adapter.read('pulse/latest/index.html'), null);
+  fail = false; await deliver(options);
+  assert.equal(new Set(writes).size, writes.length, 'identical partial objects are not overwritten');
+  const e = f.candidate.manifest.exactObjects[0];
+  await f.adapter.put('pulse/' + e.path, Buffer.from('corrupt published'), e);
+  await assert.rejects(deliver(options), /Immutable exact collision/);
+});
+
+test('exact artifact verification rejects tampering, another version and missing snapshot dependencies', t => {
+  const f = firstFixture(t), e = f.candidate.manifest.exactObjects[0];
+  f.put('exact/' + e.path, 'tampered'); assert.throws(() => verifyArtifact(f.artifact), /Exact snapshot bytes/);
+  f.put('exact/' + e.path, e.path);
+  const m = structuredClone(f.candidate.manifest); m.exactObjects = m.exactObjects.filter(e => !e.path.endsWith('/pagefind/pagefind.js'));
+  rmSync(join(f.artifact, 'exact/v1.2.3/pagefind/pagefind.js')); f.put('artifact.json', json(m));
+  assert.throws(() => verifyArtifact(f.artifact), /Missing exact snapshot object/);
+  assert.throws(() => exactObject('v9.9.9/index.html', Buffer.from('x'), 'v1.2.3'), /outside selected/);
+});
+test('first publication never replaces an existing preservation receipt with new provenance', async t => {
+  const f = firstFixture(t); await f.seed(); let writes = 0;
+  await assert.rejects(deliver({ ...f, phase: 'docs', mode: 'manual', retryOptions: instant,
+    adapter: { ...f.adapter, put: async () => writes++ } }), /Existing preservation receipt/);
+  assert.equal(writes, 0);
 });
