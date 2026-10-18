@@ -224,6 +224,21 @@ from the reference website artifact. No build or policy regeneration is involved
 
 ## Preservation and staging
 
+The landing's Chat App demo is a display-copy revision of the supplied design
+fixture. Regenerate it and its desktop/mobile previews with
+`node scripts/prepare-chat-app-demo.mjs` (set `PULSE_BROWSER_EXECUTABLE` if using
+a system Chromium). The original report is retained under `tests/fixtures/demo/`;
+its raw capsule, metrics, identifiers, provenance and capsule hash are unchanged.
+Raw JSON/provenance views intentionally retain original evidence wording. Changed
+HTML/images get new content-derived URLs; delivery does not delete old published
+objects. Internal `arc-report` roles remain stable.
+
+Before deploying the renamed fixture, review the retained build's new script
+hashes and its new demo URL against the active root/demo CSP selection. The
+supplied VCL's exact old demo-path guard does not automatically cover a new URL.
+The delivery artifact's policy export supplies exact candidate values; this copy
+change does not activate a CDN policy.
+
 WEB-06 adds scoped published-storage capture, independent durable backups,
 externally authenticated restore, isolated staging/rollback rehearsal, additive
 exact preservation receipts and a fail-closed reviewed writer handoff. Retained
