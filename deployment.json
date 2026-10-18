@@ -6,10 +6,26 @@
   "objectPrefix": "pulse",
   "environment": "website-production",
   "checksWorkflow": ".github/workflows/checks.yml",
-  "productionEnabled": false,
-  "activeWriter": "pulse-compute/pulse",
+  "productionEnabled": true,
+  "activeWriter": "pulse-compute/website",
   "exactReleases": {},
-  "cutover": null,
+  "cutover": {
+    "schemaVersion": "pulse.website-cutover.v3",
+    "mode": "owner-attested-maintenance-window",
+    "status": "approved",
+    "attestedBy": "Nathan",
+    "backup": "owner-retained-unverified",
+    "recovery": "owner-managed",
+    "downtimeAccepted": true,
+    "sourceCommit": "fda16de1b3520c65cc62574878727e753ade850c",
+    "writer": {
+      "previous": "pulse-compute/pulse",
+      "next": "pulse-compute/website",
+      "disabledReportedByOwner": true,
+      "checkBeforeDispatch": true
+    },
+    "exactVerification": "origin-legacy-receipt-before-docs-writes"
+  },
   "retainedArtifacts": {},
   "recoveryApprovals": {},
   "productionSource": {
