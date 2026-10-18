@@ -37,3 +37,5 @@ const metadata = assets.map(({ bytes, ...info }) => {
 for (const old of previous.assets) if (!metadata.some((asset) => asset.path === old.path)) rmSync(resolve(root, 'public', '.' + old.path));
 writeFileSync(resolve(root, 'src/data/demo-assets.json'), JSON.stringify({ ...previous, assets: metadata }, null, 2) + '\n');
 console.log('Extracted two original screenshots and the report with a hash-allowed sandbox Escape bridge.');
+// Apply the current display-copy revision; raw capsule provenance is retained.
+await import('./prepare-chat-app-demo.mjs');

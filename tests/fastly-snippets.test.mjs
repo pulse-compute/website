@@ -21,7 +21,7 @@ test('delivery uses the supplied policy values, which cover the immutable demo b
   assert.deepEqual(assignments, [policy.demoContentSecurityPolicy, policy.contentSecurityPolicy]);
   assert.equal(policy.demoContentSecurityPolicy,
     policy.contentSecurityPolicy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
-  const demo = readFileSync(new URL('../public/demos/arc-report-769a1e5d7f92.html', import.meta.url), 'utf8');
+  const demo = readFileSync(new URL('./fixtures/demo/arc-report-769a1e5d7f92.html', import.meta.url), 'utf8');
   assert.equal(digest(demo), '769a1e5d7f92fd72a96d0b2aec29a55b519f1a2eb0e06c36146953b8943b5b74');
   for (const [tag, directive] of [['script', 'script-src'], ['style', 'style-src']]) {
     const tokens = policy.demoContentSecurityPolicy.split(';').map(part => part.trim()).find(part => part.startsWith(directive + ' '));

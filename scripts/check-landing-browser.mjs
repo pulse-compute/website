@@ -21,6 +21,17 @@ async function assertSelectedPanel(page, selected) {
   }
   for (const id of ['tab-report', 'tab-compare']) assert.ok(await page.locator('#' + id).isVisible());
 }
+async function assertChatAppCopy(page) {
+  const copy = await page.locator('body').evaluate(body => {
+    const clone = body.cloneNode(true);
+    // Raw evidence/provenance and technical identifiers are intentionally
+    // unchanged; inspect presentation text and accessibility labels separately.
+    clone.querySelectorAll('script,style,pre,code').forEach(node => node.remove());
+    return clone.textContent + [...body.querySelectorAll('[aria-label],[title],[alt]')]
+      .flatMap(node => ['aria-label','title','alt'].map(name => node.getAttribute(name) || '')).join(' ');
+  });
+  assert.doesNotMatch(copy, /\bARC\b|nw\/arc/, 'Chat App presentation retains old app name');
+}
 async function assertTabsReachable(page) {
   for (const id of ['tab-report', 'tab-compare']) {
     assert.equal(await page.locator('#' + id).evaluate(node => {
@@ -60,6 +71,8 @@ try {
     page.on('request', (request) => requests.push(new URL(request.url()).pathname));
     await page.goto('https://proof.invalid/');
     await page.getByRole('tab', { name: 'Report', exact: true }).waitFor();
+    assert.doesNotMatch(await page.locator('body').innerText(), /\bARC\b/, 'homepage display copy');
+    assert.match(await page.locator('#report-frame').getAttribute('title'), /Chat App/);
     if (width < 900) {
       const docs = page.locator('.mobile-docs'), github = page.locator('.nav-github');
       for (const link of [docs, github]) {
@@ -136,6 +149,9 @@ try {
     const iframe = page.frameLocator('#report-frame');
     await iframe.getByRole('heading', { name: /Route inventory/ }).waitFor();
     await iframe.locator('.route-table tbody tr').first().waitFor();
+    assert.equal(await iframe.locator('h1').innerText(), 'Chat App');
+    assert.doesNotMatch(await iframe.locator('body').innerText(), /\bARC\b/, 'iframe display copy');
+    await assertChatAppCopy(iframe);
     assert.equal(requests.filter((url) => url === report).length, 1, 'report fetched only on first activation');
     assert.equal(await page.locator('#report-frame').getAttribute('sandbox'), 'allow-scripts allow-downloads');
     assert.ok(await page.locator('#close-report').evaluate((node) => node === document.activeElement));
@@ -170,6 +186,17 @@ try {
     assert.equal(response.status(), 200); assert.match(response.headers()['content-type'], /text\/html/);
     await standalone.getByRole('heading', { name: /Route inventory/ }).waitFor();
     await standalone.locator('.route-table tbody tr').first().waitFor();
+    assert.match(await standalone.title(), /Chat App/);
+    assert.doesNotMatch(await standalone.locator('body').innerText(), /\bARC\b/, 'standalone display copy');
+    for (const view of ['resources', 'schemas', 'bindings', 'evidence', 'routes']) {
+      await standalone.locator(`.nav-link[data-view="${view}"]:visible`).first().click();
+      await assertChatAppCopy(standalone);
+    }
+    // The supplied viewer hides its design-details shortcut at narrow widths.
+    if (await standalone.locator('#fixture-about').isVisible()) {
+      await standalone.locator('#fixture-about').click(); await assertChatAppCopy(standalone);
+      await standalone.locator('#modal-close').click();
+    }
     assert.notEqual(await standalone.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)', 'standalone CSS applied');
     await standalone.getByRole('searchbox', { name: 'Search routes, handlers or bindings' }).fill('no-such-route');
     await standalone.waitForFunction(() => document.querySelectorAll('.route-table tbody tr').length === 0);

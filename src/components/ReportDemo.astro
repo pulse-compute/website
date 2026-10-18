@@ -8,15 +8,15 @@ const report = demos.assets.find((asset) => asset.role === 'arc-report')!;
   <div class="report-intro"><div><div class="section-label"><span class="index">01 /</span> COMPILER-BACKED VISIBILITY</div>
     <h2 id="report-heading" class="section-title">See your application.<br/>Not just your source.</h2>
     <p class="section-desc">Explore a report of your compiled application. Trace routes, schemas and resources to their evidence.</p>
-  </div><div class="micro-note"><span class="tiny-pulse" aria-hidden="true"></span> Illustrative ARC evidence</div></div>
-  <div class="demo-window" aria-label="ARC report and comparison examples">
-    <div class="demo-toolbar"><div class="demo-controls"><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="demo-path">pulse / <b>ARC evidence</b></span></div>
+  </div><div class="micro-note"><span class="tiny-pulse" aria-hidden="true"></span> Illustrative Chat App evidence</div></div>
+  <div class="demo-window" aria-label="Chat App report and comparison examples">
+    <div class="demo-toolbar"><div class="demo-controls"><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="demo-path">pulse / <b>Chat App evidence</b></span></div>
       <nav class="demo-tabrow" aria-label="Evidence views"><a id="tab-report" href="#report-stage" class="demo-tab active" data-stage="report">Report</a><a id="tab-compare" href="#compare-stage" class="demo-tab" data-stage="compare">Compare</a></nav>
     </div>
     <div class="demo-preview" id="demo-preview">
       <div class="evidence-stage" id="report-stage" aria-labelledby="tab-report">
         <picture><source media="(max-width: 500px)" srcset={mobile.path} width={mobile.width} height={mobile.height} />
-          <img class="report-shot" src={desktop.path} width={desktop.width} height={desktop.height} loading="lazy" decoding="async" alt="Illustrative ARC report showing route inventory, registered paths and handler sizes" />
+          <img class="report-shot" src={desktop.path} width={desktop.width} height={desktop.height} loading="lazy" decoding="async" alt="Illustrative Chat App report showing route inventory, registered paths and handler sizes" />
         </picture>
         <div class="demo-overlay"><button id="open-report" type="button" hidden aria-haspopup="dialog">Explore the interactive report <span aria-hidden="true">↗</span></button><span>Routes · Schemas · Resources · Evidence</span></div>
       </div>
@@ -45,12 +45,12 @@ const report = demos.assets.find((asset) => asset.role === 'arc-report')!;
 </div>
     </div>
   </div>
-  <div class="report-foot"><p><b>ARC design fixture</b> · Illustrative data, not measured production results</p><a href={report.path} target="_blank" rel="noopener">Open standalone fixture ↗</a></div>
+  <div class="report-foot"><p><b>Chat App design fixture</b> · Illustrative data, not measured production results</p><a href={report.path} target="_blank" rel="noopener">Open standalone fixture ↗</a></div>
 </div></section>
 <dialog id="report-modal" aria-labelledby="report-modal-title" aria-describedby="report-modal-label">
-  <div class="modal-inner"><div class="modal-header"><div><h2 id="report-modal-title">Pulse Report</h2><p id="report-modal-label">ARC design fixture · Illustrative data</p></div><button type="button" class="modal-close" id="close-report" autofocus>Close <span aria-hidden="true">✕</span></button></div>
+  <div class="modal-inner"><div class="modal-header"><div><h2 id="report-modal-title">Pulse Report</h2><p id="report-modal-label">Chat App design fixture · Illustrative data</p></div><button type="button" class="modal-close" id="close-report" autofocus>Close <span aria-hidden="true">✕</span></button></div>
     <p id="report-loading" role="status">Loading the interactive fixture…</p>
-    <iframe id="report-frame" class="report-frame" title="Interactive ARC Pulse Report design fixture" sandbox="allow-scripts allow-downloads" data-src={report.path} hidden></iframe>
+    <iframe id="report-frame" class="report-frame" title="Interactive Chat App Pulse Report design fixture" sandbox="allow-scripts allow-downloads" data-src={report.path} hidden></iframe>
     <a class="modal-fallback" href={report.path} target="_blank" rel="noopener">Open the fixture in a separate tab ↗</a>
   </div>
 </dialog>

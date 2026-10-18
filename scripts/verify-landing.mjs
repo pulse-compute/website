@@ -26,6 +26,8 @@ assert.ok(findAll(primary, node => node.tagName === 'a').some(node => textConten
 assert.ok(!textContent(primary).includes('Report'));
 assert.ok(findAll(document, node => attribute(node, 'class') === 'mobile-docs' && attribute(node, 'href') === `/${landing.prefix}/getting-started/`).length === 1);
 assert.ok(textContent(document).includes('Illustrative data, not measured production results'));
+assert.ok(textContent(document).includes('Chat App'));
+assert.doesNotMatch(textContent(document), /\bARC\b/, 'Legacy application name in homepage copy');
 const editorCode = findAll(document, (node) => node.tagName === 'pre')[0];
 assert.equal(textContent(editorCode), landing.example.code, 'Canonical handler bytes changed');
 assert.ok(findAll(editorCode, node => node.tagName === 'span' && attribute(node, 'class')?.includes('syntax-')).length > 5, 'TypeScript syntax token classes missing');
@@ -58,4 +60,7 @@ const bridge = readFileSync(resolve(root, 'src/scripts/report-escape.js'), 'utf8
 assert.ok(reportHtml.includes(`<script>${bridge}</script>`), 'Stale sandbox bridge');
 assert.ok(reportHtml.includes(`'sha256-${Buffer.from(sha256(bridge), 'hex').toString('base64')}'`), 'Bridge CSP hash missing');
 assert.equal(sha256(/<script id="pulse-report-data"[^>]*>(.*?)<\/script>/s.exec(reportHtml)[1]), report.dataSha256, 'Fixture data changed');
+const originalReport = readFileSync(resolve(root, 'tests/fixtures/demo/arc-report-769a1e5d7f92.html'), 'utf8');
+assert.equal(/<script id="pulse-report-data"[^>]*>(.*?)<\/script>/s.exec(reportHtml)[1],
+  /<script id="pulse-report-data"[^>]*>(.*?)<\/script>/s.exec(originalReport)[1], 'Copy refresh must preserve raw evidence bytes');
 console.log(`Verified ${Buffer.byteLength(html)}-byte landing, release-bound code/command, five labeled changes and ${demos.assets.length} separate hash-verified fixture assets (${landing.mode}).`);
