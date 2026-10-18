@@ -46,7 +46,7 @@ After human review and merge:
    passed [checks](https://github.com/pulse-compute/website/actions/runs/39105210444).
 3. Manually dispatch Website delivery for landing and docs with that same artifact
    and `purge_mode: manual`. Existing protected-environment, npm/tag, artifact,
-   origin-receipt, immutable-collision and active-response-policy checks remain.
+   origin-receipt and immutable-collision checks remain. Live CSP is checked separately.
 4. Flush the existing CDN yourself, then run each phase with `verify_only: true`.
    A manual upload reports freshness pending until this succeeds.
 
@@ -69,20 +69,25 @@ or PRs. The manual protected workflow remains the only production delivery entry
 
 Website delivery defaults to the explicit `purge_mode: manual` choice because
 this handoff has no purge token. Selecting `automatic` still requires credentials;
-missing credentials, purge API errors and public verification failures remain errors. Storage
+missing credentials and purge API errors remain errors. Storage
 bytes and metadata are still read back and verified; all source, artifact,
-immutable-collision, npm, exact-release and active-response-policy gates remain.
+immutable-collision, npm and exact-release gates remain. Live CSP cannot block storage upload.
 The report and Actions summary then say `storage: verified` and
-`freshness: pending-owner-flush`, with no public verification success claimed.
+`freshness: pending-owner-flush` and `readiness: pending`, with no public verification success claimed.
 A green manual-upload job alone is **not** evidence of fresh public content.
 
 After your manual flush (or cache expiry), dispatch Website delivery again with
 the **same artifact and phase**, set `verify_only: true`, and leave the recovery
-digest inputs empty for the normal path. This verifies the stored objects/receipt
-and public bytes, headers and routes without uploading or purging. A stale cache
-or genuine error fails the check. Only successful checks report freshness verified.
+digest inputs empty for the normal path. This verifies the stored objects/receipt, then live CSP and public bytes, headers
+and routes without uploading or purging. Landing checks `/` and its embedded
+report; docs checks `/latest/` and `/latest/getting-started/`, without probing
+the landing page or demo. CSP errors report the URL, directive and missing token. A stale cache
+or genuine error fails the check. Only successful checks report freshness and readiness verified. A failed readiness
+check retains `storage: verified` when storage read-back passed; it does not
+reclassify the earlier upload as failed. Automatic-purge uploads also defer live
+readiness to this separate verify-only step.
 Automatic failures after upload retain separate verified-storage and failed-purge
-or failed-freshness evidence in the delivery report.
+evidence in the delivery report; verify-only failures carry separate readiness evidence.
 
 Website presentation and deployment for [Pulse](https://github.com/pulse-compute/pulse).
 Product READMEs, documentation, generated references and operational procedures

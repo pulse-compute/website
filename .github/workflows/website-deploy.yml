@@ -26,7 +26,7 @@ on:
         default: manual
         options: [automatic, manual]
       verify_only:
-        description: Verify the same delivered artifact after manual flush; no upload or purge
+        description: Check phase-specific live CSP and public bytes after flush; no upload or purge
         required: false
         type: boolean
         default: false
@@ -169,7 +169,7 @@ jobs:
           const path = '.pulse-site-preview/delivery-report.json';
           if (existsSync(path)) {
             const report = JSON.parse(readFileSync(path));
-            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Storage: ${report.storage?.status || 'not-verified'}\n\nPurge: ${report.purge?.status || 'not-requested'}\n\nPublic freshness: ${report.freshness?.status || 'not-verified'}\n`);
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Storage: ${report.storage?.status || 'not-verified'}\n\nPurge: ${report.purge?.status || 'not-requested'}\n\nPublic freshness: ${report.freshness?.status || 'not-verified'}\n\nReadiness: ${report.readiness?.status || 'not-checked'}\n`);
           }
           NODE
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

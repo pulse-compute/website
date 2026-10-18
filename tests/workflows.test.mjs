@@ -49,6 +49,10 @@ test('every delivery path forwards explicit purge and verification choices and r
     assert.ok(call.includes('--verify-only "$VERIFY_ONLY"'));
   }
   assert.match(deploy, /Public freshness: \$\{report\.freshness\?\.status/);
+  assert.match(deploy, /Readiness: \$\{report\.readiness\?\.status/);
+  const command = read('scripts/deliver.mjs');
+  assert.ok(!command.includes('await responsePolicyGate(candidate'), 'No pre-upload live CSP gate');
+  assert.match(command, /responsePolicyGate\(checked, config, fetch, phase\)/);
   assert.ok(!deploy.includes('workflow_run:') && !deploy.includes('\n  push:'));
 });
 

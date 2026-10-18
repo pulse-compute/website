@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { verifyArtifact, json } from './artifact.mjs';
 import { validateConfig, awsAdapter, filesystemAdapter, preparePurge, purgeMode, finishPublication, productionSourceGate, verifyPublic, responsePolicyGate, deliver, verifyReleaseTag, exactProof, verifyNpm } from './delivery.mjs';
-import { verifyRecovery, retainedApproval, restore, verifySnapshotPublic } from './recovery.mjs';
+import { verifyRecovery, retainedApproval, restore } from './recovery.mjs';
 import { verifyBinding } from './github-artifact.mjs';
 import { verifyPreviousWriterIdle } from './owner-handoff.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -35,9 +35,8 @@ if (options['--driver'] === 'aws') {
   // Automatic mode still validates purge authority before storage mutations.
   // Verification-only never purges or writes storage.
   purge = verifyOnly ? null : preparePurge(config, mode); adapter = awsAdapter(config);
-  await responsePolicyGate(candidate, config);
   publicCheck = async (checked, exact) => {
-    await responsePolicyGate(checked, config);
+    await responsePolicyGate(checked, config, fetch, phase);
     return verifyPublic(checked, config, phase, fetch, undefined, exact);
   };
 } else if (options['--driver'] === 'filesystem' && options['--storage']) {
@@ -53,7 +52,7 @@ try {
     const npmReport = await verifyNpm(candidate);
     report = await restore({ root: recovery.root, approvedDigest: recovery.digest, config, adapter, mutableOnly: true, productionRollback: true });
     report.npmReport = npmReport;
-    report = await finishPublication(report, { mode, purge, publicCheck: () => verifySnapshotPublic(recovery, config) });
+    report = await finishPublication(report, { mode, purge });
   } else {
     if (options['--snapshot-digest']) throw new Error('Snapshot digest needs legacy snapshot');
     report = await deliver({ artifact, config, adapter, phase, purge, publicCheck, mode, verifyOnly });

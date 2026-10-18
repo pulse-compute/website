@@ -262,6 +262,7 @@ export async function finishPublication(report, { mode = 'automatic', purge, pub
   report.purge = { mode, status: mode === 'manual' ? 'pending-owner-flush' : 'not-requested' };
   report.freshness = { status: mode === 'manual' ? 'pending-owner-flush' : 'not-checked' };
   report.publicReport = null;
+  report.readiness = { status: 'pending' };
   if (mode === 'manual') return report;
   try {
     if (purge) {
@@ -270,12 +271,15 @@ export async function finishPublication(report, { mode = 'automatic', purge, pub
       report.purge.status = 'completed';
     }
     if (publicCheck) {
+      report.readiness.status = 'failed';
       report.freshness.status = 'failed';
       report.publicReport = await publicCheck();
       report.freshness.status = 'verified';
-    }
+      report.readiness.status = 'verified';
+    } else report.freshness.status = 'pending-readiness-check';
     return report;
   } catch (error) {
+    if (report.readiness.status === 'failed') report.readiness.error = error.message;
     error.deliveryReport = report;
     throw error;
   }
@@ -290,11 +294,13 @@ export function cdn(config, env = process.env, fetcher = fetch) {
   };
 }
 
-export async function responsePolicyGate(candidate, config, fetcher = fetch) {
+export async function responsePolicyGate(candidate, config, fetcher = fetch, phase = 'landing') {
+  if (!['landing', 'docs'].includes(phase)) throw new Error('Invalid readiness phase');
   const policy = readJson(join(candidate.root, 'response-policy.json'));
-  const targets = [[config.origin + '/', policy.contentSecurityPolicy]];
+  const targets = (phase === 'landing' ? ['/'] : ['/latest/', '/latest/getting-started/'])
+    .map(path => [config.origin + path, policy.contentSecurityPolicy]);
   const demo = candidate.manifest.objects.find((entry) => entry.path.startsWith('demos/') && entry.path.endsWith('.html'));
-  if (demo) targets.push([config.origin + '/' + demo.path, policy.demoContentSecurityPolicy]);
+  if (phase === 'landing' && demo) targets.push([config.origin + '/' + demo.path, policy.demoContentSecurityPolicy]);
   const directives = (value) => {
     if (value.includes(',')) throw new Error('Multiple combined CSP policies require explicit review');
     const result = new Map();
@@ -306,16 +312,15 @@ export async function responsePolicyGate(candidate, config, fetcher = fetch) {
     return result;
   };
   for (const [url, required] of targets) {
-    if (typeof required !== 'string' || !required) throw new Error('Artifact response policy is missing');
+    if (typeof required !== 'string' || !required) throw new Error(`Artifact response policy is missing: ${url}`);
     const response = await fetcher(url, { method: 'HEAD', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(20000) });
     const active = response.headers.get('content-security-policy');
-    // A new demo key can still be 404 before upload, but must receive the
-    // reviewed path policy now. Missing keys must not evade this pre-write gate.
-    if (![200, 404].includes(response.status) || !active || !response.headers.get('x-served-by')) throw new Error('Public CDN response policy is missing');
-    const approved = directives(active);
+    if (response.status !== 200 || !active || !response.headers.get('x-served-by')) throw new Error(`Public CDN response policy is missing or page unavailable (HTTP ${response.status}): ${url}`);
+    let approved;
+    try { approved = directives(active); } catch (error) { throw new Error(`${error.message}: ${url}`); }
     for (const [name, tokens] of directives(required)) {
-      if ((tokens.has("'none'") || name === 'frame-ancestors') && approved.get(name)?.size !== tokens.size) throw new Error(`Active CSP broadens reviewed artifact directive: ${name}`);
-      for (const token of tokens) if (!approved.get(name)?.has(token)) throw new Error(`Active CSP lacks reviewed artifact directive/token: ${name}`);
+      if ((tokens.has("'none'") || name === 'frame-ancestors') && approved.get(name)?.size !== tokens.size) throw new Error(`Active CSP broadens reviewed artifact directive: ${name}; URL: ${url}; expected: ${[...tokens].join(' ')}; actual: ${[...(approved.get(name) || [])].join(' ')}`);
+      for (const token of tokens) if (!approved.get(name)?.has(token)) throw new Error(`Active CSP lacks reviewed artifact directive/token: ${name} ${token}; URL: ${url}`);
     }
   }
   return true;
@@ -382,6 +387,8 @@ export async function deliver({ artifact, config, adapter, phase, npm = verifyNp
     }, retryOptions);
   }
   for (const entry of [...selected, receipts]) if (!matches(await retry(() => adapter.read(key(entry)), retryOptions), entry)) throw new Error(`Final storage verification failed: ${entry.path}`);
-  return finishPublication(report, { mode, purge, publicCheck: publicCheck && (() => publicCheck(candidate, exact)), retryOptions });
+  // Upload success describes storage only. Live CSP/bytes are checked by the
+  // explicit verify-only path, even when automatic purge was requested.
+  return finishPublication(report, { mode, purge, retryOptions });
 }
 
