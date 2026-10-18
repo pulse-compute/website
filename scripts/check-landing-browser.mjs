@@ -152,6 +152,13 @@ try {
     assert.equal(await iframe.locator('h1').innerText(), 'Chat App');
     assert.doesNotMatch(await iframe.locator('body').innerText(), /\bARC\b/, 'iframe display copy');
     await assertChatAppCopy(iframe);
+    if (width === 1440) {
+      const downloadPromise = page.waitForEvent('download');
+      await iframe.locator('#export-button').click();
+      const download = await downloadPromise;
+      assert.deepEqual(JSON.parse(readFileSync(await download.path(), 'utf8')),
+        JSON.parse(await iframe.locator('#pulse-report-data').textContent()), 'Sandbox download preserves evidence');
+    }
     assert.equal(requests.filter((url) => url === report).length, 1, 'report fetched only on first activation');
     assert.equal(await page.locator('#report-frame').getAttribute('sandbox'), 'allow-scripts allow-downloads');
     assert.ok(await page.locator('#close-report').evaluate((node) => node === document.activeElement));
@@ -200,6 +207,13 @@ try {
     assert.notEqual(await standalone.locator('body').evaluate(node => getComputedStyle(node).backgroundColor), 'rgba(0, 0, 0, 0)', 'standalone CSS applied');
     await standalone.getByRole('searchbox', { name: 'Search routes, handlers or bindings' }).fill('no-such-route');
     await standalone.waitForFunction(() => document.querySelectorAll('.route-table tbody tr').length === 0);
+    const downloadPromise = standalone.waitForEvent('download');
+    await standalone.locator('#export-button').click();
+    const download = await downloadPromise;
+    const exported = JSON.parse(readFileSync(await download.path(), 'utf8'));
+    const capsule = await standalone.locator('#pulse-report-data').textContent();
+    assert.deepEqual(exported, JSON.parse(capsule), 'Filtering must not change exported evidence');
+    assert.deepEqual(ctx.cspViolations, [], 'CSP must permit standalone and sandboxed report assets');
     await standalone.close();
     const opened = ctx.waitForEvent('page');
     await page.getByRole('link', { name: 'Open standalone fixture' }).click();
@@ -214,6 +228,7 @@ try {
     await fallback.locator('.route-table tbody tr').first().waitFor(); await fallback.close();
     await page.locator('#close-report').click();
     assert.deepEqual(errors, [], 'landing/fixture runtime errors');
+    assert.deepEqual(ctx.cspViolations, [], 'CSP violations');
     await ctx.close(); await browser.close();
   }
   const noJs = await session({ javaScriptEnabled: false, viewport: { width: 390, height: 1000 }, reducedMotion: 'reduce' });

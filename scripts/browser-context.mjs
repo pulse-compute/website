@@ -1,3 +1,4 @@
+import { responsePolicy as stablePolicy } from './response-policy.mjs';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +11,12 @@ export async function createBrowserContext(options, responsePolicy = null) {
     args: process.env.PULSE_BROWSER_SINGLE_PROCESS === '1' ? ['--single-process', '--no-zygote'] : [],
   });
   const context = await browser.newContext(options);
-  const policy = responsePolicy ?? (process.env.PULSE_RESPONSE_POLICY ? JSON.parse(await readFile(resolve(process.env.PULSE_RESPONSE_POLICY), 'utf8')) : null);
+  const policy = responsePolicy ?? (process.env.PULSE_CURRENT_POLICY === '1' ? stablePolicy({ compatibility: false }) : null) ?? (process.env.PULSE_RESPONSE_POLICY ? JSON.parse(await readFile(resolve(process.env.PULSE_RESPONSE_POLICY), 'utf8')) : null);
+
+  context.cspViolations = [];
+  context.on('page', page => page.on('console', message => {
+    if (/violates.*Content Security Policy|Refused to.*Content Security Policy/i.test(message.text())) context.cspViolations.push(message.text());
+  }));
 
   // Credential-free artifact serving. No web server or external access needed.
   await context.route('**/*', async (route) => {

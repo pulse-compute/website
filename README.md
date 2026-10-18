@@ -233,13 +233,20 @@ Raw JSON/provenance views intentionally retain original evidence wording. Change
 HTML/images get new content-derived URLs; delivery does not delete old published
 objects. Internal `arc-report` roles remain stable.
 
-Before deploying the renamed fixture, review the retained build's new script
-hashes against the active root/demo CSP allowlists. The supplied VCL selects
-the demo policy for HTML files under `/demos/`, including nested paths, without
-requiring filename updates. This wildcard changes policy selection only; it
-does not authorize new inline scripts or styles.
-The delivery artifact's policy export supplies exact candidate values; this copy
-change does not activate a CDN policy.
+The website build externalizes executable scripts and stylesheet blocks into
+same-origin, content-addressed assets. New pages use a stable CSP without inline
+hash updates; the report's inert JSON capsule remains byte-identical and its
+JSON download and standalone web viewer remain available. The self-contained
+source fixture stays under `tests/fixtures/demo/`; the hosted viewer now needs
+its separately cached JS/CSS assets. No new HTML-download feature is introduced.
+
+A one-time reviewed change to the two VCL policy assignments retains fixed
+legacy hashes for older pages/rollback. See [the operator instructions](infra/fastly/README.md).
+The `/demos/` HTML wildcard and frame-ancestor split remain unchanged. CI tests
+new pages without legacy hashes, including Pagefind Wasm search. Published
+exact-version objects are preserved through their existing receipts, never
+rewritten to adopt this presentation. Delivery still exports the selected
+policy/provenance and reports storage separately from public CSP readiness.
 
 WEB-06 adds scoped published-storage capture, independent durable backups,
 externally authenticated restore, isolated staging/rollback rehearsal, additive

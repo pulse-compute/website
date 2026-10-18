@@ -22,6 +22,8 @@ const aliases = { name: 'pulse-source-aliases', hooks: { 'astro:config:setup': (
 
 export default defineConfig({
   output: 'static',
+  build: { inlineStylesheets: 'never' },
+  vite: { build: { assetsInlineLimit: 0 } },
   cacheDir: './.astro/cache/',
   trailingSlash: 'always',
   // This bounded artifact is a preview, not a production/sitemap release.

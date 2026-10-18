@@ -1,3 +1,4 @@
+import { responsePolicy } from '../scripts/response-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { createHash } from 'node:crypto';
 
 const read = name => readFileSync(new URL(`../infra/fastly/${name}.vcl`, import.meta.url), 'utf8');
 const digest = text => createHash('sha256').update(text).digest('hex');
-const policy = JSON.parse(readFileSync(new URL('../infra/fastly/response-policy.owner-2026-10-18.json', import.meta.url)));
+const policy = responsePolicy();
 // Owner-supplied 2026-10-18 text, with a terminal LF. Protect the narrow
 // CSP-only scope; these are source-preservation checks, not VCL execution.
 test('issue 19 preserves supplied routing, backend, fetch/cache and error handling', () => {
@@ -16,7 +17,7 @@ test('issue 19 preserves supplied routing, backend, fetch/cache and error handli
   })) assert.equal(digest(read(name)), expected, `${name}: change outside CSP repair`);
 });
 
-test('delivery uses the supplied policy values, which cover the immutable demo bytes', () => {
+test('delivery uses the stable policy values and preserves historical demo coverage', () => {
   const assignments = [...read('vcl_deliver').matchAll(/set resp\.http\.Content-Security-Policy = "([^"]+)";/g)].map(match => match[1]);
   assert.deepEqual(assignments, [policy.demoContentSecurityPolicy, policy.contentSecurityPolicy]);
   assert.equal(policy.demoContentSecurityPolicy,
@@ -37,7 +38,7 @@ test('delivery uses the supplied policy values, which cover the immutable demo b
 
 test('delivery changes only CSP, guarded by the existing original path, status and 404 marker', () => {
   const source = read('vcl_deliver');
-  const start = source.indexOf('  # BLOCKED:');
+  const start = source.indexOf('  # Stable same-origin');
   const end = source.indexOf('  set resp.http.Referrer-Policy');
   assert.ok(start >= 0 && end > start);
   const block = source.slice(start, end);
