@@ -14,7 +14,7 @@ export function ownerHandoff(config) {
       || r.recovery !== 'owner-managed' || r.downtimeAccepted !== true
       || r.writer?.previous !== 'pulse-compute/pulse' || r.writer.next !== config.repository
       || r.writer.disabledReportedByOwner !== true || r.writer.checkBeforeDispatch !== true
-      || r.exactVerification !== 'origin-legacy-receipt-before-docs-writes'
+      || !['origin-legacy-receipt-before-docs-writes', 'origin-receipt-or-first-publication'].includes(r.exactVerification)
       || r.sourceCommit !== config.productionSource?.commit
       || !/^[a-f0-9]{40}$/.test(r.sourceCommit || '')
       || 'snapshotSha256' in r || 'oldRunsDrained' in r.writer) throw new Error('Invalid owner-attested handoff');

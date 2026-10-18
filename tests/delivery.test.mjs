@@ -358,3 +358,19 @@ test('interrupted first publication resumes identical bytes; npm/tag/list failur
   await f.adapter.put('pulse/' + e.path, Buffer.from('corrupt published'), e);
   await assert.rejects(deliver(options), /Immutable exact collision/);
 });
+
+test('exact artifact verification rejects tampering, another version and missing snapshot dependencies', t => {
+  const f = firstFixture(t), e = f.candidate.manifest.exactObjects[0];
+  f.put('exact/' + e.path, 'tampered'); assert.throws(() => verifyArtifact(f.artifact), /Exact snapshot bytes/);
+  f.put('exact/' + e.path, e.path);
+  const m = structuredClone(f.candidate.manifest); m.exactObjects = m.exactObjects.filter(e => !e.path.endsWith('/pagefind/pagefind.js'));
+  rmSync(join(f.artifact, 'exact/v1.2.3/pagefind/pagefind.js')); f.put('artifact.json', json(m));
+  assert.throws(() => verifyArtifact(f.artifact), /Missing exact snapshot object/);
+  assert.throws(() => exactObject('v9.9.9/index.html', Buffer.from('x'), 'v1.2.3'), /outside selected/);
+});
+test('first publication never replaces an existing preservation receipt with new provenance', async t => {
+  const f = firstFixture(t); await f.seed(); let writes = 0;
+  await assert.rejects(deliver({ ...f, phase: 'docs', mode: 'manual', retryOptions: instant,
+    adapter: { ...f.adapter, put: async () => writes++ } }), /Existing preservation receipt/);
+  assert.equal(writes, 0);
+});

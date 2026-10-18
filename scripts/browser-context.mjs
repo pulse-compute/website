@@ -20,7 +20,7 @@ export async function createBrowserContext(options) {
     const file = resolve(output, '.' + url.pathname, url.pathname.endsWith('/') ? 'index.html' : '');
     if (!file.startsWith(output)) return route.abort();
     try { await route.fulfill({ body: await readFile(file), headers, contentType: mime[extname(file)] || 'application/octet-stream' }); }
-    catch { await route.fulfill({ status: 404, body: await readFile(resolve(output, '404.html')), contentType: 'text/html' }); }
+    catch { await route.fulfill({ status: 404, body: process.env.PULSE_EXACT_SNAPSHOT === '1' ? 'Not found' : await readFile(resolve(output, '404.html')), contentType: 'text/html' }); }
   });
   return { browser, context };
 }

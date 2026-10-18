@@ -386,7 +386,8 @@ export async function deliver({ artifact, config, adapter, phase, npm = verifyNp
   const receiptBody = json({ schemaVersion: 'pulse.website-delivery.v1', artifactSha256: candidate.digest, websiteCommit: candidate.manifest.website.commit,
     sourceCommit: candidate.manifest.source.commit, releaseVersion: candidate.manifest.source.releaseVersion, phase, objects: selected, exact: exact ? { receiptPath: exact.receiptPath, receiptSha256: exact.receiptSha256 } : null });
   Object.assign(receipts, { bytes: receiptBody.length, sha256: hash(receiptBody) });
-  const report = { schemaVersion: 'pulse.website-delivery-result.v1', artifactSha256: candidate.digest, phase, objectCount: selected.length, npmReport, verifyOnly };
+  const report = { schemaVersion: 'pulse.website-delivery-result.v1', artifactSha256: candidate.digest, phase, objectCount: selected.length, npmReport, verifyOnly,
+    exact: exact ? { status: exact.pending ? 'first-publication' : 'preserved', objectCount: exact.objects.length, receiptPath: exact.receiptPath } : null };
   if (verifyOnly) {
     if (exact?.pending) throw new Error('Exact release has not been published; verification cannot write');
     if (!publicCheck) throw new Error('Verification-only requires public checks');
