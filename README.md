@@ -212,6 +212,16 @@ Run `npm run artifact:seal` from a clean committed checkout after the full check
 then `npm run artifact:verify`. The canonical procedure covers filesystem
 simulation and the distinction between preview and production candidates.
 
+Each normal landing/docs delivery or verification run exports the selected
+artifact's exact `response-policy.json` beside `delivery-report.json` in the
+`website-delivery-<run>-<attempt>` artifact. `response-policy-provenance.json`
+records its file hash, script/style hashes, website/source commits, build,
+candidate digest, phase and verify-only mode; the run summary links these facts.
+This is candidate evidence, not an applied CDN policy or a union with the other
+deployed phase. Storage, public freshness and readiness remain separate results.
+Legacy snapshot restoration omits this export because its restored bytes differ
+from the reference website artifact. No build or policy regeneration is involved.
+
 ## Preservation and staging
 
 WEB-06 adds scoped published-storage capture, independent durable backups,
