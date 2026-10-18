@@ -40,6 +40,25 @@ function fixture(t) {
   return { root, artifact, candidate, config, adapter, seed, npm, tag: async () => ({ tag: lock.tag, commit: sourceSha }), put, exactObjects };
 }
 const instant = { attempts: 1, delayMs: 0 };
+test('owner-attested docs delivery requires real origin receipt before any writes and never writes exact trees', async (t) => {
+  const f = fixture(t), production = JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url)));
+  f.config.cutover = { ...production.cutover, sourceCommit: sourceSha };
+  let writes = 0;
+  const adapter = { read: f.adapter.read, put: async (key, body, entry) => {
+    assert.ok(!key.startsWith('pulse/v1.2.3/') && !key.startsWith('pulse/deployments/v'));
+    writes++; return f.adapter.put(key, body, entry);
+  } };
+  await assert.rejects(deliver({ ...f, adapter, phase: 'docs', mode: 'manual', retryOptions: instant }), /receipt required/);
+  assert.equal(writes, 0);
+  await f.seed();
+  const objects = f.exactObjects.map(({ path, bytes, sha256 }) => ({ relativePath: path, bytes, sha256 })).sort((a,b) => a.relativePath.localeCompare(b.relativePath));
+  const receipt = { schemaVersion: 'pulse.documentation-deployment-receipt.v1', releaseVersion: '1.2.3', releaseTag: 'v1.2.3',
+    source: { commit: sourceSha, ref: 'refs/tags/v1.2.3' }, objectPrefix: 'pulse', exactVersionRoot: 'v1.2.3',
+    exactVersionObjectCount: objects.length, exactVersionTreeSha256: hash(Buffer.from(objects.map(e => `${e.sha256}  ${e.relativePath}\n`).join(''))), objects };
+  await f.adapter.put('pulse/deployments/v1.2.3.json', json(receipt), { contentType: 'application/json; charset=utf-8', cacheControl: cache.immutable });
+  const report = await deliver({ ...f, adapter, phase: 'docs', mode: 'manual', retryOptions: instant });
+  assert.ok(writes > 0); assert.equal(report.storage.status, 'verified'); assert.equal(report.freshness.status, 'pending-owner-flush');
+});
 test('artifact inventory rejects changed bytes, metadata, extras, traversal and symlinks', (t) => {
   const f = fixture(t); assert.equal(verifyArtifact(f.artifact).manifest.objects.length, 10);
   f.put('site/index.html', 'changed'); assert.throws(() => verifyArtifact(f.artifact), /bytes\/metadata/);
@@ -233,7 +252,7 @@ test('automatic purge failures retain verified storage evidence and remain error
 test('forward publication rejects stale or absent production source before reads or writes in both phases', async (t) => {
   const f = fixture(t); let calls = 0;
   const production = JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url)));
-  assert.equal(production.productionEnabled, false);
+  assert.equal(production.productionEnabled, true);
   assert.equal(production.productionSource.tag, 'v1.0.0-beta.9');
   productionSourceGate({ manifest: { source: production.productionSource } }, production);
   assert.throws(() => productionSourceGate({ manifest: { source: { commit: 'be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb', tag: 'v1.0.0-beta.7', releaseVersion: '1.0.0-beta.7' } } }, production), /Artifact source differs/);

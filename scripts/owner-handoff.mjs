@@ -1,0 +1,73 @@
+import { hash, cache, safePath } from './artifact.mjs';
+import { extname } from 'node:path';
+
+// Original Pulse renderer response types, not the new website renderer's types.
+const legacyType = path => ({ '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8' })[extname(path).toLowerCase()] || 'application/octet-stream';
+
+export function ownerHandoff(config) {
+  const r = config.cutover;
+  if (r?.schemaVersion !== 'pulse.website-cutover.v3' || r.mode !== 'owner-attested-maintenance-window'
+      || r.status !== 'approved' || r.attestedBy !== 'Nathan' || r.backup !== 'owner-retained-unverified'
+      || r.recovery !== 'owner-managed' || r.downtimeAccepted !== true
+      || r.writer?.previous !== 'pulse-compute/pulse' || r.writer.next !== config.repository
+      || r.writer.disabledReportedByOwner !== true || r.writer.checkBeforeDispatch !== true
+      || r.exactVerification !== 'origin-legacy-receipt-before-docs-writes'
+      || r.sourceCommit !== config.productionSource?.commit
+      || !/^[a-f0-9]{40}$/.test(r.sourceCommit || '')
+      || 'snapshotSha256' in r || 'oldRunsDrained' in r.writer) throw new Error('Invalid owner-attested handoff');
+  return r;
+}
+
+// Read-only live gate; owner attestation never asserts a completed drain check.
+export async function verifyPreviousWriterIdle(config, fetcher = fetch) {
+  ownerHandoff(config);
+  const base = 'https://api.github.com/repos/pulse-compute/pulse/actions/workflows/documentation-deploy.yml';
+  const read = async (url) => {
+    const response = await fetcher(url, { redirect: 'error', signal: AbortSignal.timeout(20000), headers: { Accept: 'application/vnd.github+json' } });
+    if (!response.ok) throw new Error(`Previous writer lookup failed: HTTP ${response.status}`);
+    return response.json();
+  };
+  const workflow = await read(base);
+  if (!['disabled_manually', 'disabled_inactivity'].includes(workflow.state)) throw new Error('Previous Pulse writer must remain disabled');
+  for (const status of ['queued', 'in_progress', 'waiting', 'pending', 'requested']) {
+    const runs = await read(`${base}/runs?status=${status}&per_page=1`);
+    if (runs.total_count !== 0 || !Array.isArray(runs.workflow_runs) || runs.workflow_runs.length) throw new Error('Previous Pulse deployment is not idle');
+  }
+  return { disabled: true, idle: true };
+}
+
+// Authenticate the existing exact tree against its original Pulse receipt.
+// This is an origin read at dispatch, not a backup or a new preservation receipt.
+export async function originExactProof(candidate, config, adapter) {
+  ownerHandoff(config);
+  const { releaseVersion: version, commit } = candidate.manifest.source;
+  if (commit !== config.productionSource.commit || version !== config.productionSource.releaseVersion) throw new Error('Origin proof source differs');
+  const receiptPath = `deployments/v${version}.json`;
+  const stored = await adapter.read(`${config.objectPrefix}/${receiptPath}`);
+  if (!stored) throw new Error('Existing origin release receipt required');
+  const r = JSON.parse(stored.body), prefix = `v${version}/`;
+  if (r.schemaVersion !== 'pulse.documentation-deployment-receipt.v1' || r.releaseVersion !== version
+      || r.releaseTag !== `v${version}` || r.source?.commit !== commit
+      || ![`v${version}`, `refs/tags/v${version}`].includes(r.source?.ref)
+      || r.objectPrefix !== config.objectPrefix || r.exactVersionRoot !== `v${version}`
+      || !Array.isArray(r.objects) || !r.objects.length || r.exactVersionObjectCount !== r.objects.length) throw new Error('Origin receipt identity differs');
+  const paths = r.objects.map((e) => e.relativePath);
+  if (new Set(paths).size !== paths.length || JSON.stringify(paths) !== JSON.stringify([...paths].sort((a,b) => a.localeCompare(b)))) throw new Error('Origin receipt inventory differs');
+  if (hash(Buffer.from(r.objects.map((e) => `${e.sha256}  ${e.relativePath}\n`).join(''))) !== r.exactVersionTreeSha256) throw new Error('Origin receipt tree digest differs');
+  const objects = [];
+  for (const e of r.objects) {
+    safePath(e.relativePath);
+    if (!e.relativePath.startsWith(prefix) || !/^[a-f0-9]{64}$/.test(e.sha256 || '') || !Number.isSafeInteger(e.bytes) || e.bytes < 0) throw new Error('Invalid origin receipt object');
+    const actual = await adapter.read(`${config.objectPrefix}/${e.relativePath}`);
+    if (!actual || actual.body.length !== e.bytes || hash(actual.body) !== e.sha256
+        || actual.cacheControl !== cache.immutable || actual.contentType !== legacyType(e.relativePath)) throw new Error(`Origin exact bytes/metadata differ: ${e.relativePath}`);
+    objects.push({ path: e.relativePath, bytes: e.bytes, sha256: e.sha256, contentType: actual.contentType, cacheControl: actual.cacheControl });
+  }
+  for (const file of ['index.html', 'getting-started/index.html', 'reference/cli/index.html', 'release-manifest.json', 'site-version-manifest.json']) {
+    if (!paths.includes(prefix + file)) throw new Error(`Origin receipt missing ${file}`);
+  }
+  return { receiptPath, receiptSha256: hash(stored.body), sourceCommit: commit, objects };
+}

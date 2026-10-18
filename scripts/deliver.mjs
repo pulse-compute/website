@@ -5,6 +5,7 @@ import { verifyArtifact, json } from './artifact.mjs';
 import { validateConfig, awsAdapter, filesystemAdapter, preparePurge, purgeMode, finishPublication, productionSourceGate, verifyPublic, responsePolicyGate, deliver, verifyReleaseTag, exactProof, verifyNpm } from './delivery.mjs';
 import { verifyRecovery, retainedApproval, restore, verifySnapshotPublic } from './recovery.mjs';
 import { verifyBinding } from './github-artifact.mjs';
+import { verifyPreviousWriterIdle } from './owner-handoff.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2), options = {};
 for (let i = 0; i < args.length; i += 2) {
@@ -30,6 +31,7 @@ if (options['--driver'] === 'aws') {
   }
   if (config.environment === 'website-production' && options['--config']) throw new Error('Production reads committed deployment.json only');
   if (!candidate.manifest.production) throw new Error('Preview artifact cannot deploy to production');
+  if (config.cutover?.schemaVersion === 'pulse.website-cutover.v3') await verifyPreviousWriterIdle(config);
   // Automatic mode still validates purge authority before storage mutations.
   // Verification-only never purges or writes storage.
   purge = verifyOnly ? null : preparePurge(config, mode); adapter = awsAdapter(config);
