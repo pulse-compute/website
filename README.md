@@ -276,9 +276,55 @@ restore/staging, credential/service configuration and writer activation require
 the infrastructure owner's separately reviewed rollout evidence.
 
 
-The legacy `capture-source-baseline.cjs` audit deliberately rejects source-only
-Pulse revisions without their historical renderer. It remains supported for the
-pinned beta.9 baseline only. Future source-contract revisions must use importer
-provenance and website-rendered checks; a new cross-renderer anchor baseline is
-not implemented or implicitly promised by this legacy tool. Do not regenerate
-or overwrite the historical fixture with source-only inventory.
+### Source-contract baseline capture
+
+For sources with `release/documentation-sources.json`, use the website-owned
+capture. It reads immutable Git blobs through the same strict importer as the
+website and processes Markdown with the website's anchor rules. It does not
+load Pulse JavaScript, install Pulse dependencies, read archive trees or contact
+storage. The v2 result records source commit/tree, native contract and manifest
+hashes, source/asset/alias coverage, content anchors and website-tool input hashes.
+It is website interpretation evidence, **not independent legacy-renderer parity**.
+Retirement links are excluded from captured source anchors and checked separately.
+
+```bash
+node scripts/capture-contract-baseline.mjs --source /path/to/pulse --preview-commit <full-sha> --out /tmp/source-baseline.json
+node scripts/capture-contract-baseline.mjs --source /path/to/pulse --preview-commit <full-sha> --out /tmp/source-baseline.json --check
+PULSE_SOURCE_DIR=/path/to/pulse PULSE_PREVIEW_COMMIT=<full-sha> npm run build
+PULSE_BASELINE=/tmp/source-baseline.json npm run verify:import
+PULSE_BASELINE=/tmp/source-baseline.json npm run verify:proof
+PULSE_CURRENT_BASELINE=/tmp/source-baseline.json npm run verify:docs
+```
+
+For a released source, omit `--preview-commit` and supply its reviewed
+`--lock /path/to/source-lock.json`; the tag must resolve to the locked commit.
+Never label `latest` released just because its manifest has a released version.
+New output uses exclusive creation; `--check` compares without rewriting.
+Commit reviewed baselines under a new fixture name when advancing the source pin.
+`verify:docs` additionally requires the explicit `retired-anchors.json` comparison
+commit and retirement decisions to be reviewed for that new source. Capture does
+not approve those decisions or silently rewrite the policy.
+
+The historical capture remains pinned to clean beta.9 SHA
+`fda16de1b3520c65cc62574878727e753ade850c` before executing its trusted renderer.
+Its existing v1 fixture and archive evidence remain unchanged. Do not use v2
+capture to overwrite v1 history or claim production preservation.
+
+### Residual archive and signing dependencies
+
+The audit after website #30 and Pulse #405 found these retained consumers at
+[Pulse e7896b8](https://github.com/pulse-compute/pulse/tree/e7896b8217d6ea0953d2ee9d5a80a6e18706790e):
+
+| Retained material | Exact consumer and reason |
+| --- | --- |
+| Seven Pulse archive trees (beta.1–4, .6–8) | `release/documentation-versions.json` binds their release manifests; `scripts/documentation-release.cjs` validates those bindings. `wasm/test/docs/assert-documentation-archives.cjs` exercises the read-only `scripts/documentation-archives.cjs` validator against their complete bytes and local links. |
+| Legacy archive preparation | `scripts/release-prepare.cjs` calls `assertSnapshot` only for explicit `archive-current`; `scripts/release-pr-check.cjs` retains its legacy manifest binding. Future website-managed release history uses source metadata instead of new rendered archives. |
+| Historical website baseline and recovery metadata | The pinned historical capture validates local archive trees. `recovery-plan.json` retains five original archive hashes and source identities; `scripts/recovery.mjs` authenticates captured object bytes against that plan. It does not read the current Pulse checkout's archive directories. Normal website import/build and v2 capture do not consume them. |
+| Pulse origin-signing template and surrounding VCL | Human infrastructure-owned `infra/fastly/documentation/origin-signing.vcl` describes private-origin signing. Pulse routing examples reference it; Pulse source/publication checks require the retained templates. Website `infra/fastly/vcl_recv.vcl` references the existing signing stage. There is no website-owned replacement signing template; current service implementation was not inspected. |
+
+These are compatibility and recovery dependencies, not grounds to manufacture a
+new archive framework or require another backup. No archive, receipt, recovery
+plan or VCL bytes are deleted in this follow-up. Retirement on Pulse `latest`
+does not alter released `main`, historical runnable refs or live workflow state;
+the numeric disabled-and-idle gate remains mandatory. This audit performs no
+origin reads, deployment polling, dispatches, credential or service changes.

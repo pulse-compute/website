@@ -31,7 +31,10 @@ function files(directory, prefix = '') {
   }).sort();
 }
 assert(fs.existsSync(path.join(root, 'scripts/build-docs-site.cjs')),
-  'Legacy baseline capture requires a trusted historical Pulse checkout with its renderer. Source-contract-only revisions are unsupported: use the website importer provenance and rendered verification; do not overwrite historical baselines or claim legacy anchor parity.');
+  'Legacy baseline capture requires a trusted historical Pulse checkout with its renderer. Source-contract-only revisions are unsupported by this legacy tool: use capture-contract-baseline.mjs; do not overwrite historical baselines or claim legacy anchor parity.');
+assert.equal(git('rev-parse', 'HEAD'), 'fda16de1b3520c65cc62574878727e753ade850c',
+  'Legacy capture is pinned to the historical beta.9 source; use capture-contract-baseline.mjs for native source contracts');
+assert.equal(git('status', '--porcelain', '--untracked-files=no'), '', 'Historical source must be clean before executing its renderer');
 const builder = require(path.join(root, 'scripts/build-docs-site.cjs'));
 const system = require(path.join(root, 'scripts/documentation-system.cjs'));
 const release = json('release/pulse-release-manifest.json');

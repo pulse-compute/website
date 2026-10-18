@@ -17,8 +17,8 @@ function walk(node, callback) {
   callback(node);
   node.children?.forEach((child) => walk(child, callback));
 }
-export default function remarkPulse() {
-  const resolveLink = createLinkResolver(JSON.parse(readFileSync(new URL('../.pulse-content/import-manifest.json', import.meta.url), 'utf8')));
+export default function remarkPulse(options = {}) {
+  const resolveLink = createLinkResolver(options.receipt || JSON.parse(readFileSync(new URL('../.pulse-content/import-manifest.json', import.meta.url), 'utf8')));
   return (tree, file) => {
     const source = file.data.astro?.frontmatter?.pulseSource;
     const used = new Set();
@@ -67,7 +67,7 @@ export default function remarkPulse() {
         node.url = resolveLink(node.url, source);
       }
     });
-    const retired = retiredSections(source, used);
+    const retired = options.includeRetirements === false ? '' : retiredSections(source, used);
     if (retired) tree.children.push({ type: 'html', value: retired });
   };
 }
