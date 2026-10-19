@@ -17,7 +17,7 @@ export async function captureContractBaseline(options) {
   const { receipt, manifest } = imported;
   assert.equal(receipt.contract.kind, 'native', 'Native source contract required; use pinned historical capture for legacy sources');
   const renderer = await createMarkdownProcessor({ smartypants: false, syntaxHighlight: false,
-    remarkPlugins: [[remarkPulse, { receipt, includeRetirements: false }]] });
+    remarkPlugins: [[remarkPulse, { receipt, includeRetirements: false, referenceLayout: false }]] });
   const pages = [];
   for (const page of imported.pages) {
     const rendered = await renderer.render(page.markdown, { frontmatter: { pulseSource: page.source } });
@@ -34,7 +34,7 @@ export async function captureContractBaseline(options) {
     evidence: 'immutable source contract and website Markdown interpretation; no legacy-renderer parity or archive/storage verification',
     contract: receipt.contract, manifest: receipt.manifest,
     websiteInputs: Object.fromEntries(['package-lock.json', 'scripts/source-import.mjs', 'scripts/source-contract.mjs',
-      'scripts/remark-pulse.mjs', 'scripts/source-links.mjs', 'scripts/capture-contract-baseline.mjs']
+      'scripts/remark-pulse.mjs', 'scripts/reference-presentation.mjs', 'scripts/source-links.mjs', 'scripts/capture-contract-baseline.mjs']
       .map(file => [file, sha256(readFileSync(resolve(root, file)))])),
     counts: { pages: pages.length, anchors: pages.reduce((n,p) => n + p.anchors.length, 0),
       sourceAssets: receipt.assets.length, aliases: Object.keys(receipt.routeAliases).length },

@@ -64,7 +64,10 @@ assert.equal(policy.comparisonCommit, current.sourceCommit);
 for (const page of current.pages) {
   const document = documents.get(page.route); assert.ok(document, `${page.route}: missing selected page`);
   const historical = policy.entries.find((entry) => entry.source === page.source)?.anchors.filter((anchor) => !page.anchors.includes(anchor)) || [];
-  assert.deepEqual(ids(content(document)), [...page.anchors, ...historical], `${page.route}: selected-source and retirement parity`);
+  const actualAnchors = ids(content(document)), expectedAnchors = [...page.anchors, ...historical];
+  // Public Pulse settings intentionally precede provider overrides in this reference.
+  if (page.source === 'docs/reference/environment.md') { actualAnchors.sort(); expectedAnchors.sort(); }
+  assert.deepEqual(actualAnchors, expectedAnchors, `${page.route}: selected-source and retirement parity`);
 }
 const currentSources = new Map(current.pages.map((page) => [page.source, page]));
 for (const old of history.pages) {
