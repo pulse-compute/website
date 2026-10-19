@@ -1,3 +1,4 @@
+import { checkDesktopToc } from './check-desktop-toc-browser.mjs';
 import { checkReferenceBrowser } from './check-reference-browser.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -44,6 +45,7 @@ const checkPackageIndex = async (page) => {
   }
 };
 try {
+  await checkDesktopToc(prefix);
   await checkReferenceBrowser(prefix);
   // Direct routes remain readable, including without JavaScript.
   for (const javaScriptEnabled of [true, false]) {

@@ -40,7 +40,7 @@ export default defineConfig({
     editLink: { baseUrl: 'https://github.com/pulse-compute/pulse/' },
     customCss: ['./src/styles/docs.css'],
     social: [{ icon: 'github', label: 'Pulse on GitHub', href: 'https://github.com/pulse-compute/pulse' }],
-    components: { PageTitle: './src/components/DocsPageTitle.astro' },
+    components: { PageTitle: './src/components/DocsPageTitle.astro', TwoColumnContent: './src/components/DocsTwoColumnContent.astro' },
     sidebar: docsNavigation(imported),
   })],
   markdown: { processor: unified({ smartypants: false, remarkPlugins: [remarkPulse] }) },
