@@ -23,6 +23,17 @@ try {
       assert.ok((await page.locator('.sl-markdown-content').innerText()).length > 200);
       assert.equal(await page.locator(`#starlight__sidebar a[href="${prefix}${route}"]`).count(), 0);
     }
+    await page.goto(`https://proof.invalid${prefix}getting-started/`);
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    const groups = page.locator('#starlight__sidebar details');
+    assert.deepEqual(await groups.locator('summary').allTextContents().then(labels => labels.map(s => s.trim())),
+      ['Start', 'Guides', 'Examples', 'Reference', 'Packages', 'Concepts', 'Authors and contributors']);
+    assert.deepEqual(await groups.evaluateAll(nodes => nodes.map(n => n.open)), [true, false, false, false, false, false, false]);
+    const examples = groups.filter({ has: page.locator('summary', { hasText: /^Examples$/ }) });
+    await examples.locator('summary').focus(); await page.keyboard.press('Enter');
+    assert.equal(await examples.getAttribute('open'), '');
+    await examples.getByRole('link', { name: 'Hello JSON', exact: true }).click();
+    assert.equal(new URL(page.url()).pathname, prefix + 'examples/01-hello-json/');
     await browser.close();
   }
   for (const width of [1440, 768, 390, 320]) {
