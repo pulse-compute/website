@@ -1,0 +1,15 @@
+---
+import TwoColumnContent from '@astrojs/starlight/components/TwoColumnContent.astro';
+---
+{Astro.locals.starlightRoute.toc && <div class="pulse-toc-toolbar" data-toc-toolbar hidden data-pagefind-ignore>
+  <button type="button" data-toc-toggle aria-controls="pulse-page-contents" aria-expanded="true">Hide contents</button>
+</div>}
+<TwoColumnContent>
+  <slot name="right-sidebar" slot="right-sidebar" />
+  <slot />
+</TwoColumnContent>
+<script>
+  import { enhanceDesktopToc } from '../scripts/desktop-toc.js';
+  enhanceDesktopToc();
+  document.addEventListener('astro:page-load', () => enhanceDesktopToc());
+</script>
