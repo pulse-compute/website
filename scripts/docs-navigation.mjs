@@ -1,4 +1,7 @@
 // Website editorial ordering. Product source eligibility remains import-owned.
+// Editorial menu omissions only. Import eligibility, routes and search stay intact.
+const omittedFromSidebar = new Set(['docs/preview-scope.md', 'docs/architecture/vision.md']);
+export const isSidebarPage = page => !page.hiddenInNavigation && !omittedFromSidebar.has(page.source);
 const sections = [
   { label: 'Start', sources: ['docs/README.md', 'docs/getting-started.md', 'docs/preview-scope.md', 'README.md', 'CHANGELOG.md'] },
   { label: 'Examples', sources: ['docs/examples.md'], prefixes: ['examples/'] },
@@ -16,7 +19,7 @@ const labels = {
   'docs/contributing/README.md': 'Contributor overview',
 };
 export function docsNavigation(receipt) {
-  const remaining = new Set(receipt.pages.filter((page) => !page.hiddenInNavigation));
+  const remaining = new Set(receipt.pages.filter(isSidebarPage));
   const sidebar = sections.map((section) => {
     const pages = [...remaining].filter((page) => section.sources?.includes(page.source) || section.prefixes?.some((prefix) => page.source.startsWith(prefix)));
     const first = section.first || section.sources || [];

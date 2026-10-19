@@ -328,3 +328,9 @@ plan or VCL bytes are deleted in this follow-up. Retirement on Pulse `latest`
 does not alter released `main`, historical runnable refs or live workflow state;
 the numeric disabled-and-idle gate remains mandatory. This audit performs no
 origin reads, deployment polling, dispatches, credential or service changes.
+
+Sidebar visibility is website editorial policy in `scripts/docs-navigation.mjs`.
+“Beta scope” and “Pulse Vision” are omitted from the menu only: their source,
+direct routes, links and search eligibility remain intact. This applies to the
+pinned beta.9 build and future imports without changing the Pulse source contract.
+Published exact-version bytes remain governed by existing receipt preservation.

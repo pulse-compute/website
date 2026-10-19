@@ -3,7 +3,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { parseHtml, findAll, attribute, textContent, content } from '../tests/html.mjs';
-import { docsNavigation } from './docs-navigation.mjs';
+import { docsNavigation, isSidebarPage } from './docs-navigation.mjs';
 import { validateVersionLinks } from './version-links.mjs';
 import { validateBaselineIdentity } from './source-import.mjs';
 import { archivedAnchor } from './retired-anchors.mjs';
@@ -21,7 +21,7 @@ assert.equal(policy.archiveSegment, `v${history.releaseVersion}`);
 assert.equal(policy.schemaVersion, 'pulse.website-retired-anchors.v1');
 const sidebar = docsNavigation(receipt);
 const expected = sidebar.flatMap((section) => section.items.map((item) => item.link)).sort();
-const publicPages = receipt.pages.filter((page) => !page.hiddenInNavigation);
+const publicPages = receipt.pages.filter(isSidebarPage);
 assert.equal(new Set(expected).size, publicPages.length);
 assert.ok(existsSync(resolve(root, 'dist/pagefind/pagefind.js')), 'Search index absent');
 const documents = new Map();
@@ -40,7 +40,7 @@ for (const page of receipt.pages) {
   const exact = findAll(versionNav, (node) => attribute(node, 'data-exact-page') !== undefined);
   assert.equal(exact.length, receipt.mode === 'published' ? 1 : 0);
   for (const entry of catalog.versions) assert.ok(findAll(versionNav, (node) => attribute(node, 'href') === `${catalog.origin}/${entry.segment}/`).length);
-  if (page.hiddenInNavigation) assert.equal(findAll(document, (node) => ['prev', 'next'].includes(attribute(node, 'rel'))).length, 0, 'maintainer page must not join public pagination');
+  if (!isSidebarPage(page)) assert.equal(findAll(document, (node) => ['prev', 'next'].includes(attribute(node, 'rel'))).length, 0, 'omitted page must not join sidebar pagination');
   assert.equal(new Set(ids(document)).size, ids(document).length, `${page.route}: duplicate IDs`);
 }
 const oldPages = new Map(history.pages.map((page) => [page.source, page]));
@@ -72,4 +72,4 @@ for (const old of history.pages) {
   if (missing.length) assert.deepEqual(policy.entries.find((entry) => entry.source === old.source)?.anchors, missing, `${old.route}: unmapped source retirement`);
 }
 assert.equal(receipt.pages.length, current.pages.length, 'Source eligibility differs from canonical baseline');
-console.log(`Verified docs UX: ${receipt.pages.length} pages, ${publicPages.length} public navigation/search pages, ${sidebar.length} sections, ${catalog.versions.length} exact-version links and ${policy.entries.reduce((sum, entry) => sum + entry.anchors.length, 0)} explicit retired-anchor decisions.`);
+console.log(`Verified docs UX: ${receipt.pages.length} pages, ${publicPages.length} sidebar pages, ${sidebar.length} sections, ${catalog.versions.length} exact-version links and ${policy.entries.reduce((sum, entry) => sum + entry.anchors.length, 0)} explicit retired-anchor decisions.`);
