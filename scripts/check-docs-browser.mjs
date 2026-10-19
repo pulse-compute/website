@@ -13,6 +13,24 @@ const prefix = `/${exact ? receipt.tag : receipt.prefix}/`;
 let browser;
 const session = async (options) => { const result = await createBrowserContext(options); browser = result.browser; return result.context; };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+const checkGuides = async (page) => {
+  await page.goto(`https://proof.invalid${prefix}guides/deploying-fastly/`);
+  const group = page.locator('#starlight__sidebar details').filter({ has: page.locator('summary', { hasText: /^Guides$/ }) });
+  assert.deepEqual(await group.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+    ['routing', 'json-schemas', 'fetching-and-composition', 'project-lifecycle', 'events', 'migrating-from-express', 'deploying-node', 'deploying-fastly', 'troubleshooting'].map(route => `${prefix}guides/${route}/`));
+  const related = page.getByRole('navigation', { name: 'Fastly guides', exact: true });
+  assert.deepEqual(await related.locator('a').evaluateAll(links => links.map(a => a.getAttribute('href'))),
+    [`${prefix}guides/fastly-capabilities/`, `${prefix}guides/grip/`]);
+  await related.getByRole('link', { name: 'GRIP and Fanout', exact: true }).click();
+  assert.equal(new URL(page.url()).pathname, prefix + 'guides/grip/');
+  for (const route of ['grip', 'fastly-capabilities', 'compatibility-imports']) {
+    const response = await page.goto(`https://proof.invalid${prefix}guides/${route}/`);
+    assert.equal(response.status(), 200);
+    assert.ok((await page.locator('.sl-markdown-content').innerText()).length > 200);
+    assert.equal(await page.locator(`#starlight__sidebar a[href="${prefix}guides/${route}/"]`).count(), 0);
+    assert.equal(await overflow(page), false);
+  }
+};
 const checkPackageIndex = async (page) => {
   await page.goto(`https://proof.invalid${prefix}packages/`);
   const tables = page.locator('table.pulse-package-index');
@@ -37,6 +55,7 @@ try {
       assert.ok((await page.locator('.sl-markdown-content').innerText()).length > 200);
       assert.equal(await page.locator(`#starlight__sidebar a[href="${prefix}${route}"]`).count(), 0);
     }
+    await checkGuides(page);
     await checkPackageIndex(page);
     await page.goto(`https://proof.invalid${prefix}getting-started/`);
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
@@ -55,6 +74,7 @@ try {
     const context = await session({ viewport: { width, height: 1000 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = []; page.on('pageerror', (error) => errors.push(error.message));
+    await checkGuides(page);
     await checkPackageIndex(page);
     await page.goto(`https://proof.invalid${prefix}getting-started/?mode=read#build`);
     assert.equal(await overflow(page), false, `${width}px docs overflow`);

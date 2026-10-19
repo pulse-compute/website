@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { docsNavigation, isSidebarPage } from '../scripts/docs-navigation.mjs';
+import { docsNavigation, isSidebarPage, relatedGuides } from '../scripts/docs-navigation.mjs';
 import { validateVersionLinks } from '../scripts/version-links.mjs';
 import { retiredSections } from '../scripts/retired-anchors.mjs';
 const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
@@ -73,4 +73,22 @@ test('approved menu order, labels and collapse defaults hold for published and p
   const { assertMenuContract } = await import('./menu-contract.mjs');
   const baseline = read('fixtures/beta9-baseline.json');
   for (const prefix of ['latest', 'preview']) assertMenuContract({ ...baseline, prefix });
+});
+
+
+test('specialist guides retain source/search identity and contextual links for either source prefix', () => {
+  const baseline = read('fixtures/beta9-baseline.json');
+  const before = structuredClone(baseline);
+  for (const prefix of ['latest', 'preview']) {
+    const receipt = { ...baseline, prefix };
+    assert.deepEqual(relatedGuides(receipt, 'docs/guides/deploying-fastly.md').map(link => link.link),
+      [`/${prefix}/guides/fastly-capabilities/`, `/${prefix}/guides/grip/`]);
+    assert.deepEqual(relatedGuides(receipt, 'docs/guides/routing.md'), []);
+    for (const name of ['grip', 'fastly-capabilities', 'compatibility-imports']) {
+      const page = receipt.pages.find(page => page.source === `docs/guides/${name}.md`);
+      assert(page); assert.equal(page.hiddenInSearch, false); assert.equal(isSidebarPage(page), false);
+    }
+  }
+  assert.deepEqual(baseline, before);
+  assert.deepEqual(relatedGuides({ pages: [], prefix: 'preview' }, 'docs/guides/deploying-fastly.md'), []);
 });

@@ -1,9 +1,11 @@
 ---
+import { relatedGuides } from '../../scripts/docs-navigation.mjs';
 import PageTitle from '@astrojs/starlight/components/PageTitle.astro';
 import imported from '../../.pulse-content/import-manifest.json';
 import lock from '../../source-lock.json';
 import catalog from '../data/version-links.json';
 const page = imported.pages.find((page) => page.source === Astro.locals.starlightRoute.entry.data.pulseSource);
+const guides = relatedGuides(imported, page?.source);
 const published = imported.mode === 'published';
 const currentLabel = published ? `${imported.releaseVersion} · latest` : 'Unreleased source preview';
 const sourceHref = `https://github.com/${imported.repository}/tree/${imported.commit}`;
@@ -25,6 +27,13 @@ const sourceHref = `https://github.com/${imported.repository}/tree/${imported.co
   <a href={sourceHref}>Source {imported.commit.slice(0, 12)}</a>
   {published ? <span> · Published {imported.tag}</span> : <span> · Preview; package release remains {lock.releaseVersion}</span>}
 </p>
+{guides.length > 0 && <nav class="pulse-related-guides" aria-label="Fastly guides" data-pagefind-ignore>
+  <span>Fastly guides:</span>
+  {guides.map(guide => <a href={guide.link}>{guide.label}</a>)}
+</nav>}
+<style>
+  .pulse-related-guides { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: var(--sl-text-sm); }
+</style>
 <noscript><p class="pulse-nojs">Search needs JavaScript. Browse the documentation menu or this page’s contents.</p></noscript>
 <script>
   import '../scripts/example-views.js';
