@@ -13,12 +13,27 @@ let browser;
 const session = async (options) => { const result = await createBrowserContext(options); browser = result.browser; return result.context; };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 try {
+  // Direct routes remain readable, including without JavaScript.
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await session({ viewport: { width: 390, height: 1000 }, javaScriptEnabled });
+    const page = await context.newPage();
+    for (const [route, title] of [['preview-scope/', 'Beta scope'], ['architecture/vision/', 'Pulse Vision']]) {
+      await page.goto(`https://proof.invalid${prefix}${route}`);
+      assert.equal(await page.locator('h1').innerText(), title);
+      assert.ok((await page.locator('.sl-markdown-content').innerText()).length > 200);
+      assert.equal(await page.locator(`#starlight__sidebar a[href="${prefix}${route}"]`).count(), 0);
+    }
+    await browser.close();
+  }
   for (const width of [1440, 768, 390, 320]) {
     const context = await session({ viewport: { width, height: 1000 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = []; page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`https://proof.invalid${prefix}getting-started/?mode=read#build`);
     assert.equal(await overflow(page), false, `${width}px docs overflow`);
+    for (const route of ['preview-scope/', 'architecture/vision/']) {
+      assert.equal(await page.locator(`#starlight__sidebar a[href="${prefix}${route}"]`).count(), 0, 'omitted menu entry');
+    }
     // Native disclosure is available on every viewport, independent of the mobile menu.
     const versions = page.locator('.pulse-versions summary');
     await versions.focus(); await page.keyboard.press('Enter');

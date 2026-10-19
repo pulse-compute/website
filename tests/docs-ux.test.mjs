@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { docsNavigation } from '../scripts/docs-navigation.mjs';
+import { docsNavigation, isSidebarPage } from '../scripts/docs-navigation.mjs';
 import { validateVersionLinks } from '../scripts/version-links.mjs';
 import { retiredSections } from '../scripts/retired-anchors.mjs';
 const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
@@ -52,4 +52,19 @@ test('beta.9 retirement decisions account for every missing historical anchor wi
   assert.equal(missing.reduce((sum, entry) => sum + entry.anchors.length, 0), 41);
   assert.ok(catalog.versions.some((entry) => entry.version === '1.0.0-beta.8' && entry.status === 'archived'));
   assert.ok(catalog.versions.some((entry) => entry.version === '1.0.0-beta.7' && entry.status === 'archived'));
+});
+
+test('Beta scope and Pulse Vision are menu omissions, not source or route exclusions', () => {
+  const pages = [
+    { source:'docs/preview-scope.md', route:'preview-scope/', title:'Beta scope', hiddenInNavigation:false, hiddenInSearch:false },
+    { source:'docs/architecture/vision.md', route:'architecture/vision/', title:'Pulse Vision', hiddenInNavigation:false, hiddenInSearch:false },
+    { source:'docs/getting-started.md', route:'getting-started/', title:'Get started', hiddenInNavigation:false },
+  ];
+  const before = structuredClone(pages);
+  for (const prefix of ['latest','preview']) {
+    const sidebar = docsNavigation({ pages, prefix });
+    assert.deepEqual(sidebar.flatMap(s=>s.items.map(i=>i.link)), [`/${prefix}/getting-started/`]);
+    assert.deepEqual(pages,before);
+    assert.equal(isSidebarPage(pages[0]),false); assert.equal(isSidebarPage(pages[1]),false);
+  }
 });
