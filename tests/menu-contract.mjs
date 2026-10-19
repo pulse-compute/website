@@ -7,7 +7,7 @@ export function assertMenuContract(receipt) {
   assert.deepEqual(menu.map(s => s.collapsed), [false, true, true, true, true, true, true]);
   const routes = label => menu.find(s => s.label === label).items.map(i => i.link.slice(receipt.prefix.length + 2));
   assert.deepEqual(routes('Guides'), ['routing', 'json-schemas', 'fetching-and-composition', 'project-lifecycle', 'events', 'migrating-from-express', 'deploying-node', 'deploying-fastly', 'troubleshooting'].map(p => `guides/${p}/`));
-  assert.deepEqual(routes('Packages'), ['', 'pulse', 'runtime', 'cli', 'assets', 'crypto', 'entities', 'grip', 'jwt', 'mcp', 'provider-fastly', 's3', 'implementation-packages'].map(p => `packages/${p ? p + '/' : ''}`));
+  assert.deepEqual(routes('Packages'), ['', 'pulse', 'cli', 'runtime', 'assets', 'crypto', 'entities', 'grip', 'jwt', 'mcp', 'provider-fastly', 's3', 'implementation-packages'].map(p => `packages/${p ? p + '/' : ''}`));
   const items = menu.flatMap(s => s.items);
   for (const [route, label] of [['project/', 'Repository README'], ['api/', 'API reference'], ['architecture/current-contracts/', 'Architecture contracts']]) {
     assert.equal(items.find(i => i.link === `/${receipt.prefix}/${route}`).label, label);

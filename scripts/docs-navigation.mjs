@@ -14,7 +14,7 @@ const sections = [
   ] },
   { label: 'Examples', sources: ['docs/examples.md'], prefixes: ['examples/'] },
   { label: 'Reference', sources: ['API.md'], prefixes: ['docs/reference/'], first: ['docs/reference/README.md', 'API.md', 'docs/reference/cli.md'] },
-  { label: 'Packages', prefixes: ['docs/packages/'], first: ['docs/packages/README.md', 'docs/packages/pulse.md', 'docs/packages/runtime.md', 'docs/packages/cli.md'], last: ['docs/packages/implementation-packages.md'] },
+  { label: 'Packages', prefixes: ['docs/packages/'], first: ['docs/packages/README.md', 'docs/packages/pulse.md', 'docs/packages/cli.md', 'docs/packages/runtime.md'], last: ['docs/packages/implementation-packages.md'] },
   { label: 'Concepts', prefixes: ['docs/concepts/', 'docs/architecture/'], first: ['docs/architecture/overview.md', 'docs/architecture/current-contracts.md'] },
   { label: 'Authors and contributors', prefixes: ['docs/contributing/'], first: ['docs/contributing/README.md'] },
 ];
