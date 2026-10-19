@@ -11,3 +11,5 @@ src/content/docs/
 !.env.example
 public/latest/
 public/preview/
+public/demos/examples/
+public/_astro/example-reports/

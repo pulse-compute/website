@@ -1,3 +1,4 @@
+import { examplePresentation } from './example-presentation.mjs';
 import { referencePresentation } from './reference-presentation.mjs';
 import { readFileSync } from 'node:fs';
 import { createLinkResolver } from './source-links.mjs';
@@ -75,6 +76,7 @@ export default function remarkPulse(options = {}) {
       }
     }
     if (options.referenceLayout !== false) referencePresentation(tree, source);
+    if (options.referenceLayout !== false && options.exampleLayout !== false) examplePresentation(tree, source, String(file));
     const retired = options.includeRetirements === false ? '' : retiredSections(source, used);
     if (retired) tree.children.push({ type: 'html', value: retired });
   };

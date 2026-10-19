@@ -33,6 +33,7 @@ jobs:
         env:
           PULSE_BASELINE: tests/fixtures/beta9-baseline.json
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:examples
       - run: npm run test:browser && npm run test:landing && npm run test:docs
       - name: Current pages under stable CSP without legacy inline hashes
         run: npm run test:landing && npm run test:docs
