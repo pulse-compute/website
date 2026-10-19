@@ -1,6 +1,6 @@
 // Website editorial ordering. Product source eligibility remains import-owned.
 // Editorial menu omissions only. Import eligibility, routes and search stay intact.
-const omittedFromSidebar = new Set(['docs/preview-scope.md', 'docs/architecture/vision.md',
+const omittedFromSidebar = new Set(['docs/preview-scope.md', 'docs/architecture/vision.md', 'docs/architecture/current-contracts.md',
   'docs/guides/grip.md', 'docs/guides/fastly-capabilities.md', 'docs/guides/compatibility-imports.md']);
 export const isSidebarPage = page => !page.hiddenInNavigation && !omittedFromSidebar.has(page.source);
 const sections = [
@@ -15,11 +15,10 @@ const sections = [
   { label: 'Examples', sources: ['docs/examples.md'], prefixes: ['examples/'] },
   { label: 'Reference', sources: ['API.md'], prefixes: ['docs/reference/'], first: ['docs/reference/README.md', 'API.md', 'docs/reference/cli.md'] },
   { label: 'Packages', prefixes: ['docs/packages/'], first: ['docs/packages/README.md', 'docs/packages/pulse.md', 'docs/packages/cli.md', 'docs/packages/runtime.md'], last: ['docs/packages/implementation-packages.md'] },
-  { label: 'Concepts', prefixes: ['docs/concepts/', 'docs/architecture/'], first: ['docs/architecture/overview.md', 'docs/architecture/current-contracts.md'] },
+  { label: 'Concepts', prefixes: ['docs/concepts/', 'docs/architecture/'], first: ['docs/architecture/overview.md'] },
   { label: 'Authors and contributors', prefixes: ['docs/contributing/'], first: ['docs/contributing/README.md'] },
 ];
 const labels = {
-  'docs/architecture/current-contracts.md': 'Architecture contracts',
   'docs/README.md': 'Overview', 'docs/getting-started.md': 'Get started',
   'README.md': 'Repository README', 'CHANGELOG.md': 'Changelog', 'API.md': 'API reference',
   'docs/examples.md': 'Example overview', 'docs/reference/README.md': 'Reference overview',

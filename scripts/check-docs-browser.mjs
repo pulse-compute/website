@@ -51,7 +51,7 @@ try {
   for (const javaScriptEnabled of [true, false]) {
     const context = await session({ viewport: { width: 390, height: 1000 }, javaScriptEnabled });
     const page = await context.newPage();
-    for (const [route, title] of [['preview-scope/', 'Beta scope'], ['architecture/vision/', 'Pulse Vision']]) {
+    for (const [route, title] of [['preview-scope/', 'Beta scope'], ['architecture/vision/', 'Pulse Vision'], ['architecture/current-contracts/', 'Current architecture contracts']]) {
       await page.goto(`https://proof.invalid${prefix}${route}`);
       assert.equal(await page.locator('h1').innerText(), title);
       assert.ok((await page.locator('.sl-markdown-content').innerText()).length > 200);
