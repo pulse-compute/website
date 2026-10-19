@@ -68,3 +68,9 @@ test('Beta scope and Pulse Vision are menu omissions, not source or route exclus
     assert.equal(isSidebarPage(pages[0]),false); assert.equal(isSidebarPage(pages[1]),false);
   }
 });
+
+test('approved menu order, labels and collapse defaults hold for published and preview prefixes', async () => {
+  const { assertMenuContract } = await import('./menu-contract.mjs');
+  const baseline = read('fixtures/beta9-baseline.json');
+  for (const prefix of ['latest', 'preview']) assertMenuContract({ ...baseline, prefix });
+});
