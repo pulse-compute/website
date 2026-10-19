@@ -38,3 +38,15 @@
   --sl-color-bg-nav: #f3f8f6;
   --sl-color-bg-sidebar: #f3f8f6;
 }
+
+/* Only the API, diagnostics and environment references opt into this layout. */
+.pulse-reference h2 { font-size: 1.25rem; }
+.pulse-reference h3 { font-size: 1rem; }
+.pulse-reference table { font-size: .875rem; }
+.pulse-reference th, .pulse-reference td { overflow-wrap: anywhere; }
+.pulse-reference-entry { margin-block: .5rem; padding: .5rem .75rem; border: 1px solid var(--sl-color-gray-5); border-radius: .35rem; }
+.pulse-reference-entry > summary { cursor: pointer; }
+.pulse-reference-entry > summary :is(h2, h3) { display: inline; margin: 0; overflow-wrap: anywhere; }
+.pulse-reference-entry[open] > summary { margin-bottom: 1rem; }
+@media print { .pulse-reference-entry::details-content { display: block; } }
+body:has(.pulse-reference) h1 { font-size: 1.75rem; }

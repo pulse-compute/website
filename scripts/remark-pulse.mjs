@@ -1,3 +1,4 @@
+import { referencePresentation } from './reference-presentation.mjs';
 import { readFileSync } from 'node:fs';
 import { createLinkResolver } from './source-links.mjs';
 import { retiredSections } from './retired-anchors.mjs';
@@ -67,6 +68,7 @@ export default function remarkPulse(options = {}) {
         node.url = resolveLink(node.url, source);
       }
     });
+    if (options.referenceLayout !== false) referencePresentation(tree, source);
     const retired = options.includeRetirements === false ? '' : retiredSections(source, used);
     if (retired) tree.children.push({ type: 'html', value: retired });
   };

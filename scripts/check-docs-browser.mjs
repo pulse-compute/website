@@ -1,3 +1,4 @@
+import { checkReferenceBrowser } from './check-reference-browser.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
@@ -13,6 +14,7 @@ let browser;
 const session = async (options) => { const result = await createBrowserContext(options); browser = result.browser; return result.context; };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 try {
+  await checkReferenceBrowser(prefix);
   // Direct routes remain readable, including without JavaScript.
   for (const javaScriptEnabled of [true, false]) {
     const context = await session({ viewport: { width: 390, height: 1000 }, javaScriptEnabled });

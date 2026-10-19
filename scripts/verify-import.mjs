@@ -74,7 +74,11 @@ if (receipt.mode === 'published' || process.env.PULSE_BASELINE) {
   assert.deepEqual(receipt.routeAliases, Object.fromEntries(baseline.routeAliases.map(({route,target}) => [route,target])));
   for (const page of baseline.pages) {
     const historical = policy.entries.find((entry) => entry.source === page.source)?.anchors.filter((anchor) => !page.anchors.includes(anchor)) || [];
-    assert.deepEqual(idsOf(content(documents.get(`/${receipt.prefix}/${page.route}`))), [...page.anchors, ...historical], `${page.source}: source and explicit historical anchor parity`);
+    const actualAnchors = idsOf(content(documents.get(`/${receipt.prefix}/${page.route}`)));
+    const expectedAnchors = [...page.anchors, ...historical];
+    // This reference intentionally presents public Pulse settings before provider overrides.
+    if (page.source === 'docs/reference/environment.md') { actualAnchors.sort(); expectedAnchors.sort(); }
+    assert.deepEqual(actualAnchors, expectedAnchors, `${page.source}: source and explicit historical anchor parity`);
   }
 }
 console.log(`Verified ${receipt.pages.length} pages, ${anchors} anchors, ${receipt.assets.length} byte-identical assets, ${codeBlocks} code blocks, ${links} local links; no exact-version output.`);
