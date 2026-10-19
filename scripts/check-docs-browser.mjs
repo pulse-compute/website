@@ -116,7 +116,7 @@ try {
     const searchDialog = page.locator('site-search dialog');
     assert.equal(await searchDialog.getAttribute('open'), '');
     const input = searchDialog.locator('.pagefind-ui__search-input');
-    await input.waitFor({ state: 'visible' }); await input.fill('corpus probe');
+    await input.waitFor({ state: 'visible' }); await input.fill('Pulse context MCP server');
     const results = searchDialog.locator('.pagefind-ui__result-link');
     await searchDialog.locator('.pagefind-ui__result-link[href*="examples/12-pulse-context-mcp/"]').first().waitFor({ state: 'visible' });
     const resultLinks = await results.evaluateAll((links) => links.map((link) => link.getAttribute('href')));
