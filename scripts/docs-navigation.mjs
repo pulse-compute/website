@@ -1,16 +1,16 @@
 // Website editorial ordering. Product source eligibility remains import-owned.
 // Editorial menu omissions only. Import eligibility, routes and search stay intact.
-const omittedFromSidebar = new Set(['docs/preview-scope.md', 'docs/architecture/vision.md']);
+const omittedFromSidebar = new Set(['docs/preview-scope.md', 'docs/architecture/vision.md',
+  'docs/guides/grip.md', 'docs/guides/fastly-capabilities.md', 'docs/guides/compatibility-imports.md']);
 export const isSidebarPage = page => !page.hiddenInNavigation && !omittedFromSidebar.has(page.source);
 const sections = [
   { label: 'Start', sources: ['docs/README.md', 'docs/getting-started.md', 'docs/preview-scope.md', 'README.md', 'CHANGELOG.md'] },
   { label: 'Guides', prefixes: ['docs/guides/'], first: [
-    'docs/guides/project-lifecycle.md', 'docs/guides/json-schemas.md',
-    'docs/guides/fetching-and-composition.md', 'docs/guides/routing.md',
-    'docs/guides/events.md', 'docs/guides/grip.md',
+    'docs/guides/routing.md', 'docs/guides/json-schemas.md',
+    'docs/guides/fetching-and-composition.md', 'docs/guides/project-lifecycle.md',
+    'docs/guides/events.md', 'docs/guides/migrating-from-express.md',
     'docs/guides/deploying-node.md', 'docs/guides/deploying-fastly.md',
-    'docs/guides/fastly-capabilities.md', 'docs/guides/migrating-from-express.md',
-    'docs/guides/compatibility-imports.md', 'docs/guides/troubleshooting.md',
+    'docs/guides/troubleshooting.md',
   ] },
   { label: 'Examples', sources: ['docs/examples.md'], prefixes: ['examples/'] },
   { label: 'Reference', sources: ['API.md'], prefixes: ['docs/reference/'], first: ['docs/reference/README.md', 'API.md', 'docs/reference/cli.md'] },
@@ -26,6 +26,18 @@ const labels = {
   'docs/reference/cli.md': 'CLI reference', 'docs/packages/README.md': 'Package overview',
   'docs/contributing/README.md': 'Contributor overview',
 };
+// Contextual navigation is presentation only: keep selected-source content,
+// searchable pages and historical exact-version routes intact.
+export function relatedGuides(receipt, source) {
+  if (source !== 'docs/guides/deploying-fastly.md') return [];
+  return [
+    ['docs/guides/fastly-capabilities.md', 'Config, secrets and KV'],
+    ['docs/guides/grip.md', 'GRIP and Fanout'],
+  ].flatMap(([target, label]) => {
+    const page = receipt.pages.find(page => page.source === target);
+    return page ? [{ label, link: `/${receipt.prefix}/${page.route}` }] : [];
+  });
+}
 export function docsNavigation(receipt) {
   const remaining = new Set(receipt.pages.filter(isSidebarPage));
   const sidebar = sections.map((section) => {
