@@ -13,6 +13,18 @@ const prefix = `/${exact ? receipt.tag : receipt.prefix}/`;
 let browser;
 const session = async (options) => { const result = await createBrowserContext(options); browser = result.browser; return result.context; };
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+const checkPackageIndex = async (page) => {
+  await page.goto(`https://proof.invalid${prefix}packages/`);
+  const tables = page.locator('table.pulse-package-index');
+  if (await tables.count()) {
+    assert.equal(await tables.count(), 3);
+    assert.equal(await tables.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth + 1)), true, 'package chooser must fit without clipping');
+    const summary = page.locator('.sl-markdown-content summary');
+    await summary.focus(); await page.keyboard.press('Enter');
+    assert.equal(await summary.evaluate(node => node.parentElement.open), true);
+    assert.ok((await page.locator('.sl-markdown-content details').innerText()).includes('@pulse-compute/pulse'));
+  }
+};
 try {
   await checkReferenceBrowser(prefix);
   // Direct routes remain readable, including without JavaScript.
@@ -25,6 +37,7 @@ try {
       assert.ok((await page.locator('.sl-markdown-content').innerText()).length > 200);
       assert.equal(await page.locator(`#starlight__sidebar a[href="${prefix}${route}"]`).count(), 0);
     }
+    await checkPackageIndex(page);
     await page.goto(`https://proof.invalid${prefix}getting-started/`);
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
     const groups = page.locator('#starlight__sidebar details');
@@ -42,6 +55,7 @@ try {
     const context = await session({ viewport: { width, height: 1000 }, colorScheme: 'dark', reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = []; page.on('pageerror', (error) => errors.push(error.message));
+    await checkPackageIndex(page);
     await page.goto(`https://proof.invalid${prefix}getting-started/?mode=read#build`);
     assert.equal(await overflow(page), false, `${width}px docs overflow`);
     for (const route of ['preview-scope/', 'architecture/vision/']) {
