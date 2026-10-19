@@ -59,6 +59,13 @@ export async function checkDesktopToc(prefix) {
       await toggle.click();
       const link = toc.locator('.right-sidebar-panel a').nth(1), hash = await link.getAttribute('href');
       await link.click(); assert.equal(new URL(page.url()).hash, hash, 'restored TOC links still navigate');
+      const heading = await page.locator(hash).boundingBox(), toolbar = await page.locator('[data-toc-toolbar]').boundingBox();
+      assert(heading.y >= toolbar.y + toolbar.height, 'sticky toolbar must not cover the anchor destination');
+      await toggle.click();
+      await page.goto(`https://proof.invalid${prefix}guides/json-schemas/${hash}`);
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+      const directHeading = await page.locator(hash).boundingBox(), directToolbar = await page.locator('[data-toc-toolbar]').boundingBox();
+      assert(directHeading.y >= directToolbar.y + directToolbar.height, 'direct hash navigation remains visible when collapsed');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.deepEqual(errors, []); assert.deepEqual(context.cspViolations, []);
     } finally { await browser.close(); }

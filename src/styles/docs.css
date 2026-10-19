@@ -76,6 +76,7 @@ body:has(.pulse-reference) h1 { font-size: 1.75rem; }
 @media (min-width: 72rem) {
   .pulse-toc-toolbar:not([hidden]) { display: flex; justify-content: flex-end; position: sticky; top: var(--sl-nav-height); z-index: 5; padding: .4rem 1rem; background: var(--sl-color-bg); border-bottom: 1px solid var(--sl-color-hairline); }
   .pulse-toc-toolbar button { padding: .35rem .65rem; border: 1px solid var(--sl-color-gray-5); border-radius: .35rem; background: var(--sl-color-bg-nav); color: var(--sl-color-text); font: inherit; font-size: .8125rem; cursor: pointer; }
+  html:has(.pulse-toc-toolbar[data-enhanced]) { scroll-padding-top: calc(var(--sl-nav-height) + 4.75rem); }
   html:has(.pulse-toc-toolbar[data-enhanced]) .right-sidebar { padding-top: calc(var(--sl-nav-height) + 3.25rem); }
   html[data-pulse-toc-collapsed] .right-sidebar-container { display: none; }
   html[data-pulse-toc-collapsed] .main-pane { width: 100%; --sl-content-width: 64rem; --sl-content-margin-inline: auto; }
