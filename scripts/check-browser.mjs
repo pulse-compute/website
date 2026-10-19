@@ -56,7 +56,7 @@ try {
       await menu.focus();
       await page.keyboard.press('Enter');
       await openReference(sidebar);
-      await sidebar.getByRole('link', { name: 'API', exact: true }).click();
+      await sidebar.getByRole('link', { name: 'API reference', exact: true }).click();
       assert.equal(new URL(page.url()).pathname, prefix + 'api/', 'mobile docs navigation');
     }
     if (process.env.PULSE_SCREENSHOTS === '1') {
@@ -81,7 +81,7 @@ try {
   await page.goto('https://proof.invalid' + prefix);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await openReference(page.locator('#starlight__sidebar'));
-  await page.locator('#starlight__sidebar').getByRole('link', { name: 'API', exact: true }).click();
+  await page.locator('#starlight__sidebar').getByRole('link', { name: 'API reference', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, prefix + 'api/', 'no-JS mobile navigation');
   // The proof emits no published exact-version tree and must not redirect one.
   await page.goto('https://proof.invalid' + prefix + 'alpha-scope/?mode=read#current-beta-scope');
