@@ -15,7 +15,11 @@ const sections = [
   { label: 'Examples', sources: ['docs/examples.md'], prefixes: ['examples/'] },
   { label: 'Reference', sources: ['API.md'], prefixes: ['docs/reference/'], first: ['docs/reference/README.md', 'API.md', 'docs/reference/cli.md'] },
   { label: 'Packages', prefixes: ['docs/packages/'], first: ['docs/packages/README.md', 'docs/packages/pulse.md', 'docs/packages/cli.md', 'docs/packages/runtime.md'], last: ['docs/packages/implementation-packages.md'] },
-  { label: 'Concepts', prefixes: ['docs/concepts/', 'docs/architecture/'], first: ['docs/architecture/overview.md'] },
+  { label: 'Concepts', prefixes: ['docs/concepts/', 'docs/architecture/'], first: ['docs/architecture/overview.md',
+    'docs/concepts/targets-and-hosts.md', 'docs/concepts/contracts-and-providers.md',
+    'docs/concepts/effects-and-continuations.md', 'docs/concepts/bodies.md',
+    'docs/concepts/compilation-and-lowering.md', 'docs/concepts/entities-and-adapters.md',
+    'docs/concepts/package-owned-lowering.md'] },
   { label: 'Authors and contributors', prefixes: ['docs/contributing/'], first: ['docs/contributing/README.md'] },
 ];
 const labels = {
