@@ -59,3 +59,14 @@ body:has(.pulse-reference) h1 { font-size: 1.75rem; }
   .sl-markdown-content table.pulse-package-index { font-size: .8125rem; }
   .pulse-package-index :is(th, td) { padding-inline: .35rem; }
 }
+
+/* Example controls only appear after enhancement; source headings remain anchors. */
+.pulse-example-views [hidden] { display: none !important; }
+.pulse-example-tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--sl-color-gray-5); padding-block: .5rem; }
+.pulse-example-tabs button { flex: 1; min-width: 0; padding: .65rem .3rem; margin: 0; border: 1px solid transparent; border-radius: .35rem; background: transparent; color: var(--sl-color-text); font: inherit; cursor: pointer; }
+.pulse-example-tabs button[aria-selected="true"] { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); border-color: var(--sl-color-accent); }
+.pulse-example-tabs button:focus-visible, .pulse-example-panel:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; }
+.pulse-example-panel { min-width: 0; }
+.pulse-example-report { border: 1px solid var(--sl-color-gray-5); border-radius: .5rem; padding: 1rem; overflow-wrap: anywhere; }
+.pulse-example-report button { padding: .65rem 1rem; cursor: pointer; }
+.pulse-example-report iframe { display: block; width: 100%; height: min(75vh, 55rem); min-height: 24rem; border: 1px solid var(--sl-color-gray-5); margin-top: 1rem; }

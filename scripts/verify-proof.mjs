@@ -22,7 +22,7 @@ for (const page of fixture.pages) {
   assert.ok(body, `${route}: Markdown content missing`);
   const ids = findAll(document, (node) => attribute(node, 'id') !== undefined).map((node) => attribute(node, 'id'));
   assert.equal(new Set(ids).size, ids.length, `${route}: duplicate DOM IDs`);
-  const sourceIds = findAll(body, (node) => attribute(node, 'id') !== undefined).map((node) => attribute(node, 'id'));
+  const sourceIds = findAll(body, (node) => attribute(node, 'id') !== undefined && attribute(node, 'data-pulse-presentation-id') === undefined).map((node) => attribute(node, 'id'));
   assert.deepEqual(sourceIds, page.anchors, `${route}: content anchor parity differs from WEB-00`);
   assert.equal(findAll(document, (node) => node.tagName === 'h1').length, 1, `${route}: duplicate visible title`);
   const sourceText = readFileSync(new URL(`src/content/docs/${route}index.md`, root), 'utf8');

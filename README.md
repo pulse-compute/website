@@ -270,10 +270,11 @@ consumer compatibility, evidence records and single-writer activation
 `cutover-template.json` is an unapproved record shape. The executable tools and
 review-only Fastly templates live here; operational documentation stays in Pulse.
 
-`deployment.json` keeps production disabled and approvals empty. `staging.json`
-is also disabled with a placeholder origin. Actual provider capture, public
-restore/staging, credential/service configuration and writer activation require
-the infrastructure owner's separately reviewed rollout evidence.
+`deployment.json` enables production under the owner-attested maintenance-window
+handoff described above (`productionEnabled: true`). This is distinct from the
+optional machine-verified staged migration path: its approval records remain
+separate, and `staging.json` remains disabled with a placeholder origin. Live
+provider, credential, service and writer actions remain infrastructure-owner work.
 
 
 ### Source-contract baseline capture
@@ -334,3 +335,44 @@ Sidebar visibility is website editorial policy in `scripts/docs-navigation.mjs`.
 direct routes, links and search eligibility remain intact. This applies to the
 pinned beta.9 build and future imports without changing the Pulse source contract.
 Published exact-version bytes remain governed by existing receipt preservation.
+
+### Example views and captured reports
+
+Canonical example templates opt into shared Code, Inspect, Doctor and Report
+views. JavaScript enhances them into keyboard tabs; without JavaScript every
+section remains readable. Nested source anchors reveal their containing view.
+The JavaScript-only context MCP example has no Report view.
+
+Report-enabled templates require a complete, exact-source bundle. Capture is an
+explicit execution of a **trusted** Pulse checkout and its installed dependencies;
+it is never part of source import or an ordinary website build:
+
+```sh
+node scripts/capture-example-reports.mjs --trusted-source \
+  --source /path/to/clean/pulse --out /tmp/example-reports
+PULSE_SOURCE_DIR=/path/to/clean/pulse \
+PULSE_PREVIEW_COMMIT='FULL_40_CHARACTER_COMMIT' \
+PULSE_EXAMPLE_REPORTS=/tmp/example-reports npm run build
+```
+
+The producer archives the exact tracked source into temporary storage, links
+the trusted checkout's installed external dependencies, rebuilds workspace package
+outputs, builds each documented Native profile, and verifies each HTML payload
+against its JSON report. Heavy
+outputs remain outside Pulse. Review this local capture before sharing: report
+artifacts can contain build details. Manifest hashes establish integrity and
+source identity, not authentication of an arbitrary uploaded HTML bundle.
+
+The consumer rejects missing, mismatched or changed reports. It externalizes
+viewer scripts/styles with the existing CSP transformer while preserving the
+inert report data. A first-use generated package cache may invalidate the first
+build snapshot; one retry is allowed only for that stale-input result, and both
+attempts are recorded. Viewers load only on request and offer a full-page link plus
+provenance. Content-addressed `/demos/examples/` HTML and `/_astro/` dependencies
+use existing immutable artifact rules. Existing `/demos/` framing policy covers
+these viewers; no VCL or live policy change is required.
+
+The production source lock stays at beta.9. These views become release content
+only when a separately reviewed source-pin change selects a released source
+containing the templates and supplies its reviewed report bundle. Old sources
+without templates require no bundle. Exact published bytes are never restyled.

@@ -27,6 +27,7 @@ const sourceHref = `https://github.com/${imported.repository}/tree/${imported.co
 </p>
 <noscript><p class="pulse-nojs">Search needs JavaScript. Browse the documentation menu or this page’s contents.</p></noscript>
 <script>
+  import '../scripts/example-views.js';
   // The exact current page has a known route. Preserve its query and fragment;
   // historical releases deliberately use labeled overview links.
   const exact = document.querySelector<HTMLAnchorElement>('[data-exact-page]');

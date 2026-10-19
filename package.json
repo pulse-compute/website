@@ -21,6 +21,7 @@
     "test:landing": "node scripts/check-landing-browser.mjs",
     "verify:landing": "node scripts/verify-landing.mjs",
     "verify:docs": "node scripts/verify-docs.mjs",
+    "test:examples": "node scripts/check-example-views-browser.mjs",
     "test:docs": "node scripts/check-docs-browser.mjs",
     "artifact:seal": "node scripts/artifact.mjs seal",
     "artifact:verify": "node scripts/artifact.mjs verify",

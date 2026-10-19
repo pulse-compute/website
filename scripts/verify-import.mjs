@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const receipt = JSON.parse(readFileSync(resolve(root, '.pulse-content/import-manifest.json')));
 assert.equal(receipt.lockSha256, sha256(readFileSync(resolve(root, 'source-lock.json'))), 'Source lock bytes differ from import provenance');
 const demos = JSON.parse(readFileSync(resolve(root, 'src/data/demo-assets.json')));
+const exampleReports = JSON.parse(readFileSync(resolve(root, '.pulse-content/example-reports.json')));
 const dist = resolve(root, 'dist');
 const documents = new Map();
 const idsOf = (node) => findAll(node, (n) => attribute(n, 'id') !== undefined).map((n) => attribute(n, 'id'));
@@ -62,7 +63,8 @@ function scan(dir, prefix = '') {
 }
 scan(dist);
 for (const asset of demos.assets) assert.equal(sha256(readFileSync(resolve(dist, '.' + asset.path))), asset.sha256, `${asset.path}: fixture bytes changed`);
-assert.deepEqual(html.sort(), ['index.html', '404.html', 'proof/markdown/index.html', ...demos.assets.filter((a) => a.path.endsWith('.html')).map((a) => a.path.slice(1)), ...receipt.pages.map((p) => `${receipt.prefix}/${p.route}index.html`), ...Object.keys(receipt.routeAliases).map((r) => `${receipt.prefix}/${r}index.html`)].sort(), 'Unexpected pages or exact-version output');
+for (const report of exampleReports.reports) assert.equal(sha256(readFileSync(resolve(dist, '.' + report.path))), report.viewerSha256, `${report.path}: viewer bytes changed`);
+assert.deepEqual(html.sort(), ['index.html', '404.html', 'proof/markdown/index.html', ...demos.assets.filter((a) => a.path.endsWith('.html')).map((a) => a.path.slice(1)), ...exampleReports.reports.map(r => r.path.slice(1)), ...receipt.pages.map((p) => `${receipt.prefix}/${p.route}index.html`), ...Object.keys(receipt.routeAliases).map((r) => `${receipt.prefix}/${r}index.html`)].sort(), 'Unexpected pages or exact-version output');
 if (receipt.mode === 'published' || process.env.PULSE_BASELINE) {
   const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE || resolve(root, 'tests/fixtures/beta9-baseline.json')), 'utf8'));
   const policy = JSON.parse(readFileSync(resolve(root, 'src/data/retired-anchors.json')));
@@ -74,7 +76,7 @@ if (receipt.mode === 'published' || process.env.PULSE_BASELINE) {
   assert.deepEqual(receipt.routeAliases, Object.fromEntries(baseline.routeAliases.map(({route,target}) => [route,target])));
   for (const page of baseline.pages) {
     const historical = policy.entries.find((entry) => entry.source === page.source)?.anchors.filter((anchor) => !page.anchors.includes(anchor)) || [];
-    const actualAnchors = idsOf(content(documents.get(`/${receipt.prefix}/${page.route}`)));
+    const actualAnchors = findAll(content(documents.get(`/${receipt.prefix}/${page.route}`)), n => attribute(n, 'id') !== undefined && attribute(n, 'data-pulse-presentation-id') === undefined).map(n => attribute(n, 'id'));
     const expectedAnchors = [...page.anchors, ...historical];
     // This reference intentionally presents public Pulse settings before provider overrides.
     if (page.source === 'docs/reference/environment.md') { actualAnchors.sort(); expectedAnchors.sort(); }
