@@ -68,6 +68,12 @@ export default function remarkPulse(options = {}) {
         node.url = resolveLink(node.url, source);
       }
     });
+    // Only the new canonical package chooser opts into this responsive layout.
+    if (source === 'docs/packages/README.md') for (const node of tree.children) {
+      if (node.type === 'table' && node.children[0].children.map(cell => cell.children.map(part => part.value || '').join('')).join('|') === 'Package|Purpose|When to use') {
+        node.data = { ...node.data, hProperties: { ...node.data?.hProperties, className: ['pulse-package-index'] } };
+      }
+    }
     if (options.referenceLayout !== false) referencePresentation(tree, source);
     const retired = options.includeRetirements === false ? '' : retiredSections(source, used);
     if (retired) tree.children.push({ type: 'html', value: retired });

@@ -50,3 +50,12 @@
 .pulse-reference-entry[open] > summary { margin-bottom: 1rem; }
 @media print { .pulse-reference-entry::details-content { display: block; } }
 body:has(.pulse-reference) h1 { font-size: 1.75rem; }
+
+/* The three-column package chooser; historical support tables retain their layout. */
+.sl-markdown-content table.pulse-package-index { display: table; width: 100%; table-layout: fixed; font-size: .875rem; }
+.pulse-package-index :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.pulse-package-index :is(th, td):first-child { width: 28%; }
+@media (max-width: 30rem) {
+  .sl-markdown-content table.pulse-package-index { font-size: .8125rem; }
+  .pulse-package-index :is(th, td) { padding-inline: .35rem; }
+}
