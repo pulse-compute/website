@@ -8,7 +8,17 @@ test('checks cannot receive deployment authority and seal only after artifact/fr
   const checks = read('.github/workflows/checks.yml');
   assert.ok(!/pull_request_target|secrets\.|environment:|id-token:|scripts\/deliver/.test(checks));
   for (const command of ['npm test', 'npm run check', 'npm run build', 'npm run verify:import', 'npm run verify:docs', 'npm run test:docs']) assert.ok(checks.indexOf(command) < checks.indexOf('npm run artifact:seal'));
-  assert.ok(checks.indexOf('Browser checks under artifact CSP') < checks.indexOf('actions/upload-artifact'));
+  const rendering = checks.split('\n  check:\n')[1];
+  assert.ok(rendering.indexOf('Browser checks under artifact CSP') < rendering.indexOf('actions/upload-artifact'));
+  assert.match(rendering, /needs: example-reports/);
+  assert.match(rendering, /PULSE_EXAMPLE_REPORTS: .pulse-example-reports/);
+  const capture = checks.split('\n  check:\n')[0];
+  assert.ok(capture.indexOf('Bind explicit execution authority') < capture.indexOf('npm ci'));
+  assert.match(capture, /e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c/);
+  assert.match(capture, /v1\.0\.0-beta\.10/);
+  assert.match(capture, /--trusted-source --source .pulse-source/);
+  assert.match(capture, /--frozen-lockfile --ignore-scripts/);
+  assert.ok(!rendering.includes('capture-example-reports.mjs'));
   assert.match(checks, /persist-credentials: false/); assert.match(checks, /retention-days: 90/);
 });
 test('manual delivery selects retained bytes before protected approval; protected job never installs/builds selected code', () => {

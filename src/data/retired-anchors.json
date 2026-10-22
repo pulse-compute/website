@@ -1,7 +1,7 @@
 {
   "schemaVersion": "pulse.website-retired-anchors.v1",
   "publishedCommit": "be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb",
-  "comparisonCommit": "fda16de1b3520c65cc62574878727e753ade850c",
+  "comparisonCommit": "e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c",
   "archiveSegment": "v1.0.0-beta.7",
   "entries": [
     {
@@ -67,12 +67,34 @@
       ]
     },
     {
+      "source": "docs/maintainers/documentation-deployment.md",
+      "route": "maintainers/documentation-deployment/",
+      "kind": "section-retired",
+      "reason": "These beta.7 deployment sections were replaced when website delivery moved to the website repository. The released beta.10 website retains their original archive destinations.",
+      "anchors": [
+        "validation-and-production-are-separate",
+        "object-storage-credentials",
+        "promotion-and-public-verification"
+      ]
+    },
+    {
       "source": "docs/maintainers/documentation-system.md",
       "route": "maintainers/documentation-system/",
       "kind": "section-retired",
       "reason": "This historical section was removed during source documentation consolidation.",
       "anchors": [
         "publishing-the-site"
+      ]
+    },
+    {
+      "source": "docs/maintainers/public-site.md",
+      "route": "maintainers/public-site/",
+      "kind": "section-retired",
+      "reason": "These beta.7 renderer sections describe the retired monorepo website implementation. The released beta.10 website retains their original archive destinations.",
+      "anchors": [
+        "shared-presentation-layer",
+        "homepage-generation",
+        "documentation-shell"
       ]
     },
     {
@@ -91,6 +113,16 @@
       "reason": "These beta.7 section headings changed in the released beta.9 documentation.",
       "anchors": [
         "extension-and-provider-boundary-in-100-beta7"
+      ]
+    },
+    {
+      "source": "docs/reference/project-config.md",
+      "route": "reference/project-config/",
+      "kind": "section-retired",
+      "reason": "The configuration reference now gives pulse.crypto and profile crypto explicit config-pulse-crypto and config-profile-crypto anchors. These older heading links retain their beta.7 definitions.",
+      "anchors": [
+        "pulsecrypto",
+        "crypto"
       ]
     }
   ]

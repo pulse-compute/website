@@ -17,7 +17,7 @@
     "backup": "owner-retained-unverified",
     "recovery": "owner-managed",
     "downtimeAccepted": true,
-    "sourceCommit": "fda16de1b3520c65cc62574878727e753ade850c",
+    "sourceCommit": "e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c",
     "writer": {
       "previous": "pulse-compute/pulse",
       "next": "pulse-compute/website",
@@ -29,8 +29,8 @@
   "retainedArtifacts": {},
   "recoveryApprovals": {},
   "productionSource": {
-    "releaseVersion": "1.0.0-beta.9",
-    "tag": "v1.0.0-beta.9",
-    "commit": "fda16de1b3520c65cc62574878727e753ade850c"
+    "releaseVersion": "1.0.0-beta.10",
+    "tag": "v1.0.0-beta.10",
+    "commit": "e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c"
   }
 }
