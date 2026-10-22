@@ -21,7 +21,7 @@ assert.equal(attribute(byId('compare-stage'), 'hidden'), undefined, 'Compare mus
 assert.equal(findAll(byId('compare-stage'), (node) => node.tagName === 'details').length, 5);
 assert.ok(textContent(byId('compare-stage')).includes('Sample comparison'));
 assert.ok(!textContent(document).includes('CONCEPT') && !textContent(document).includes('UI concept'));
-assert.deepEqual(findAll(byId('hero-heading'), node => node.tagName === 'span').map(textContent), ['Build what you intend.', 'Know what will run.', 'Ship with evidence.']);
+assert.deepEqual(findAll(byId('hero-heading'), node => node.tagName === 'span').map(textContent), ['Build what you intend.', 'Ship with evidence.']);
 const primary = findAll(document, node => attribute(node, 'aria-label') === 'Primary')[0];
 assert.ok(findAll(primary, node => node.tagName === 'a').some(node => textContent(node) === 'Examples' && attribute(node, 'href') === `/${landing.prefix}/examples/`));
 assert.ok(!textContent(primary).includes('Report'));
