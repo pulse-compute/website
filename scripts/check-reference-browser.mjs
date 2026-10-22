@@ -19,6 +19,23 @@ export async function checkReferenceBrowser(prefix) {
           assert(names.findIndex(n=>n.includes('PULSE_PROFILE'))<names.findIndex(n=>n.includes('PULSE_FASTLY_BIN')));
         }
       }
+      await page.goto(`https://proof.invalid${prefix}reference/project-config/`);
+      // New canonical references carry legacy aliases before explicit heading
+      // IDs; the published beta.9 reference predates that source structure.
+      if (await page.locator('#config-profile-nativeoptimization').count()) {
+        for (const [legacy, canonical] of [['nativeoptimization', 'config-profile-nativeoptimization'],
+          ['outdir', 'config-profile-outdir'], ['devhost', 'config-profile-dev-host']]) {
+          assert.equal(await page.locator(`[id="${legacy}"]`).count(), 1);
+          assert.equal(await page.locator(`h3[id="${canonical}"]`).count(), 1);
+          const link = page.locator(`.sl-markdown-content table a[href="#${canonical}"]`).first();
+          await link.focus(); await page.keyboard.press('Enter');
+          assert.equal(new URL(page.url()).hash, `#${canonical}`);
+          await page.goto(`https://proof.invalid${prefix}reference/project-config/#${legacy}`);
+          assert.equal(await page.locator(':target').getAttribute('id'), legacy);
+        }
+        const allIds = await page.locator('[id]').evaluateAll(nodes => nodes.map(node => node.id));
+        assert.equal(new Set(allIds).size, allIds.length, 'project-config IDs must be unique');
+      }
       assert.deepEqual(context.cspViolations,[]);
     } finally { await browser.close(); }
   }

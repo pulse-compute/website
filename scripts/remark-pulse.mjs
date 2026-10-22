@@ -14,6 +14,18 @@ function slug(value) {
   return stripMarkdown(value).toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '')
     .replace(/\s+/g, '-').replace(/-+/g, '-') || 'section';
 }
+// Markdown parses adjacent anchors as one HTML node or as HTML children
+// separated by whitespace text. Only consume complete anchor-only groups.
+function anchorGroup(node) {
+  const html = node.type === 'html' ? node.value :
+    node.type === 'paragraph' && node.children.every(child => child.type === 'html' ||
+      (child.type === 'text' && !child.value.trim()))
+      ? node.children.map(child => child.value).join('') : '';
+  const pattern = /\s*<a\s+(?:id|name)=["']([^"']+)["'][^>]*><\/a>\s*/gy;
+  const anchors = [...html.matchAll(pattern)];
+  return anchors.length && anchors.map(match => match[0]).join('') === html
+    ? anchors.map(match => match[1]) : [];
+}
 function walk(node, callback) {
   if (node.type === 'html' && /<script\b|\son[a-z]+\s*=|javascript:/i.test(node.value)) throw new Error('Executable imported HTML rejected');
   callback(node);
@@ -27,25 +39,24 @@ export default function remarkPulse(options = {}) {
     const counts = new Map();
     let firstHeading = true;
     const nodes = tree.children;
+    // Validate imported HTML before normalization can remove an anchor node.
+    walk(tree, () => {});
     for (let index = 0; index < nodes.length; index++) {
       const node = nodes[index];
-      let explicit;
-      const html = node.type === 'html' ? node.value :
-        node.type === 'paragraph' && node.children.every((child) => child.type === 'html')
-          ? node.children.map((child) => child.value).join('') : '';
-      if (html) {
-        const anchor = /^\s*<a\s+(?:id|name)=["']([^"']+)["'][^>]*><\/a>\s*$/.exec(html);
-        if (anchor) {
-          explicit = anchor[1];
-          if (used.has(explicit)) throw new Error(`Duplicate explicit anchor: ${explicit}`);
-          if (nodes[index + 1]?.type === 'heading') {
-            nodes[index + 1].data = { ...nodes[index + 1].data, pulseAnchor: explicit };
-            nodes[index] = { type: 'html', value: '' };
-          } else {
-            used.add(explicit);
-            nodes[index] = { type: 'html', value: `<a id="${explicit}"></a>` };
-          }
+      const anchors = anchorGroup(node);
+      if (anchors.length) {
+        for (const anchor of anchors) {
+          if (used.has(anchor)) throw new Error(`Duplicate explicit anchor: ${anchor}`);
+          used.add(anchor);
         }
+        // The closest explicit anchor owns the heading; preceding IDs remain
+        // aliases. This matches separate anchor blocks without duplicating IDs.
+        if (nodes[index + 1]?.type === 'heading') {
+          const explicit = anchors.pop();
+          used.delete(explicit); // The heading registers it on the next iteration.
+          nodes[index + 1].data = { ...nodes[index + 1].data, pulseAnchor: explicit };
+        }
+        nodes[index] = { type: 'html', value: anchors.map(id => `<a id="${id}"></a>`).join('\n') };
       }
       if (node.type !== 'heading') continue;
       const raw = String(file).slice(node.position.start.offset, node.position.end.offset).replace(/^#{1,6}\s+/, '').replace(/\s*#*\s*$/, '');
