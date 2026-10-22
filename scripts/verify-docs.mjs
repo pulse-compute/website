@@ -65,8 +65,8 @@ for (const page of current.pages) {
   const document = documents.get(page.route); assert.ok(document, `${page.route}: missing selected page`);
   const historical = policy.entries.find((entry) => entry.source === page.source)?.anchors.filter((anchor) => !page.anchors.includes(anchor)) || [];
   const actualAnchors = findAll(content(document), node => attribute(node, 'id') !== undefined && attribute(node, 'data-pulse-presentation-id') === undefined).map(node => attribute(node, 'id')), expectedAnchors = [...page.anchors, ...historical];
-  // Public Pulse settings intentionally precede provider overrides in this reference.
-  if (page.source === 'docs/reference/environment.md') { actualAnchors.sort(); expectedAnchors.sort(); }
+  // References and example tabs can reorder sections without losing source IDs.
+  if (page.source === 'docs/reference/environment.md' || page.source.startsWith('examples/')) { actualAnchors.sort(); expectedAnchors.sort(); }
   assert.deepEqual(actualAnchors, expectedAnchors, `${page.route}: selected-source and retirement parity`);
 }
 const currentSources = new Map(current.pages.map((page) => [page.source, page]));

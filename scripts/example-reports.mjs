@@ -8,10 +8,16 @@ export function reportExamples(pages) {
     const bindings = [...page.markdown.matchAll(/<!-- pulse-doc-run (.*?) -->/g)].map(m => JSON.parse(m[1]));
     const report = bindings.find(b => b.args[0] === 'report');
     if (report) {
-      const project = page.source.replace(/\/README.md$/, '');
+      const exampleRoot = page.source.replace(/\/README.md$/, '');
+      // A canonical page may document its contained compiled application.
+      // Reject traversal, siblings and alternate path spellings before capture.
+      const project = report.project;
+      const child = typeof project === 'string' && project.startsWith(exampleRoot + '/')
+        ? project.slice(exampleRoot.length + 1) : '';
+      const contained = project === exampleRoot || /^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(child);
       const profile = report.prepare?.[1] === '--profile' ? report.prepare[2] : null;
       const expected = ['build', ...(profile ? ['--profile', profile] : []), '--out', '.pulse-docs-build', '--json'];
-      if (report.project !== project || JSON.stringify(report.prepare) !== JSON.stringify(expected)
+      if (!contained || JSON.stringify(report.prepare) !== JSON.stringify(expected)
           || JSON.stringify(report.args) !== JSON.stringify(['report', '--artifact', '.pulse-docs-build/pulse-build.json', '--json'])
           || (profile && !/^[a-z0-9-]+$/.test(profile))) throw new Error(`Unsupported report binding: ${page.source}`);
       return { source: page.source, sourceSha256: hash(page.markdown), project, profile, prepare: expected };

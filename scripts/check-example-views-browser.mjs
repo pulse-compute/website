@@ -66,7 +66,7 @@ for (const width of [390, 1280]) {
         await page.keyboard.press('ArrowLeft'); await exclusive(count - 1);
         for (let repeat = 0; repeat < 3; repeat++) for (let i = 0; i < count; i++) { await tabs.nth(i).click(); await exclusive(i); }
         assert.equal(await group.locator('iframe[src]').count(), 0, 'Report must not load during tab switching');
-        const anchors = await panels.evaluateAll(list => list.flatMap((panel, index) => [...panel.querySelectorAll('h2[id],h3[id]')].map(n => ({ id: n.id, index }))));
+        const anchors = await panels.evaluateAll(list => list.flatMap((panel, index) => [...panel.querySelectorAll('h2[id],h3[id],a[id]')].map(n => ({ id: n.id, index }))));
         for (const anchor of anchors) {
           await page.goto(url + '#' + anchor.id);
           await exclusive(anchor.index);
@@ -83,6 +83,9 @@ for (const width of [390, 1280]) {
           assert.equal(hash(await frame.locator('#pulse-report-data').textContent()), report.payloadSha256);
           await frame.locator('#raw-button').click();
           assert.equal(await frame.locator('#modal').isVisible(), true);
+          // Focusing the dialog may scroll the outer page. Bring the embedded
+          // viewport back into view before interacting with its fixed controls.
+          await group.locator('[data-report-frame]').scrollIntoViewIfNeeded();
           await frame.locator('#modal-close').click();
           await group.getByRole('button', { name: 'Focus report', exact: true }).click();
           assert.equal(await group.locator('iframe').evaluate(n => n === document.activeElement), true);
