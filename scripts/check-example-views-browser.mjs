@@ -83,6 +83,9 @@ for (const width of [390, 1280]) {
           assert.equal(hash(await frame.locator('#pulse-report-data').textContent()), report.payloadSha256);
           await frame.locator('#raw-button').click();
           assert.equal(await frame.locator('#modal').isVisible(), true);
+          // Focusing the dialog may scroll the outer page. Bring the embedded
+          // viewport back into view before interacting with its fixed controls.
+          await group.locator('[data-report-frame]').scrollIntoViewIfNeeded();
           await frame.locator('#modal-close').click();
           await group.getByRole('button', { name: 'Focus report', exact: true }).click();
           assert.equal(await group.locator('iframe').evaluate(n => n === document.activeElement), true);
