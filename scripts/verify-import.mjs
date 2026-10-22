@@ -78,8 +78,8 @@ if (receipt.mode === 'published' || process.env.PULSE_BASELINE) {
     const historical = policy.entries.find((entry) => entry.source === page.source)?.anchors.filter((anchor) => !page.anchors.includes(anchor)) || [];
     const actualAnchors = findAll(content(documents.get(`/${receipt.prefix}/${page.route}`)), n => attribute(n, 'id') !== undefined && attribute(n, 'data-pulse-presentation-id') === undefined).map(n => attribute(n, 'id'));
     const expectedAnchors = [...page.anchors, ...historical];
-    // This reference intentionally presents public Pulse settings before provider overrides.
-    if (page.source === 'docs/reference/environment.md') { actualAnchors.sort(); expectedAnchors.sort(); }
+    // These presentations reorder sections but must retain the exact anchor set.
+    if (page.source === 'docs/reference/environment.md' || page.source.startsWith('examples/')) { actualAnchors.sort(); expectedAnchors.sort(); }
     assert.deepEqual(actualAnchors, expectedAnchors, `${page.source}: source and explicit historical anchor parity`);
   }
 }
