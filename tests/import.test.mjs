@@ -79,8 +79,9 @@ test('legacy adapters are bounded to exact audited releases and cannot become pr
   for (const sha of [beta7Commit, beta9Commit]) assert.throws(() => legacyContract(sha, true), /support only/);
   const baseline = JSON.parse(readFileSync(new URL('fixtures/beta9-baseline.json', import.meta.url)));
   const lock = JSON.parse(readFileSync(new URL('../source-lock.json', import.meta.url)));
-  assert.equal(baseline.sourceCommit, beta9Commit); assert.equal(lock.commit, beta9Commit);
-  assert.equal(baseline.releaseVersion, lock.releaseVersion);
+  assert.equal(baseline.sourceCommit, beta9Commit);
+  assert.equal(baseline.releaseVersion, '1.0.0-beta.9');
+  assert.throws(() => legacyContract(lock.commit), /support only/, 'New released sources must supply their native contract');
   assert.deepEqual(beta9Contract.routeAliases, Object.fromEntries(baseline.routeAliases.map(({route,target}) => [route,target])));
   for (const source of ['docs/internal/plan.md','docs/AGENTS.md','docs/architecture/decisions/old.md','packages/pulse/README.md']) assert.equal(eligibleDoc(source, beta9Contract), false);
   assert.equal(baseline.archives.length, 7);

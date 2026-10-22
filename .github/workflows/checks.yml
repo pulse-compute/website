@@ -9,10 +9,50 @@ concurrency:
   group: website-checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  example-reports:
+    name: Capture reports from the reviewed beta.10 release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: 24.18.0
+      - name: Bind explicit execution authority to the reviewed released source
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const lock = JSON.parse(readFileSync('source-lock.json'));
+          assert.equal(lock.repository, 'pulse-compute/pulse');
+          assert.equal(lock.commit, 'e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c');
+          assert.equal(lock.tag, 'v1.0.0-beta.10');
+          assert.equal(lock.releaseVersion, '1.0.0-beta.10');
+          NODE
+      - run: npm ci
+      - run: npm run source:fetch
+      - name: Install the trusted release's exact toolchain without lifecycle scripts
+        working-directory: .pulse-source
+        run: |
+          node scripts/pnpm-toolchain.cjs --install --version 12.4.2
+          .validation-tools/pnpm/bin/pnpm install --frozen-lockfile --ignore-scripts
+      - name: Capture exact-source example reports separately from import and rendering
+        run: node scripts/capture-example-reports.mjs --trusted-source --source .pulse-source --out .pulse-example-reports
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: website-example-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .pulse-example-reports/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
   check:
+    needs: example-reports
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      PULSE_EXAMPLE_REPORTS: .pulse-example-reports
       # PRs remain labeled previews; main produces indexable deployment candidates.
       PULSE_SITE_PRODUCTION: ${{ github.event_name == 'push' && '1' || '0' }}
     steps:
@@ -26,12 +66,16 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run source:fetch
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: website-example-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .pulse-example-reports
       - run: npm test
       - run: npm run check
       - run: npm run build
       - run: npm run verify:import && npm run verify:proof && npm run verify:landing && npm run verify:docs
         env:
-          PULSE_BASELINE: tests/fixtures/beta9-baseline.json
+          PULSE_BASELINE: tests/fixtures/beta10-release-baseline.json
       - run: npx playwright install --with-deps chromium
       - run: npm run test:examples
       - run: npm run test:browser && npm run test:landing && npm run test:docs

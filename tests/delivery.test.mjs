@@ -288,7 +288,8 @@ test('forward publication rejects stale or absent production source before reads
   const f = fixture(t); let calls = 0;
   const production = JSON.parse(readFileSync(new URL('../deployment.json', import.meta.url)));
   assert.equal(production.productionEnabled, true);
-  assert.equal(production.productionSource.tag, 'v1.0.0-beta.9');
+  const lock = JSON.parse(readFileSync(new URL('../source-lock.json', import.meta.url)));
+  assert.deepEqual(production.productionSource, { tag: lock.tag, commit: lock.commit, releaseVersion: lock.releaseVersion });
   productionSourceGate({ manifest: { source: production.productionSource } }, production);
   assert.throws(() => productionSourceGate({ manifest: { source: { commit: 'be650c7a98ce7f0602c737d9ea6c08e2a8fcc0eb', tag: 'v1.0.0-beta.7', releaseVersion: '1.0.0-beta.7' } } }, production), /Artifact source differs/);
   for (const phase of ['landing', 'docs']) for (const source of [undefined, { ...f.config.productionSource, commit: '0'.repeat(40) }]) {

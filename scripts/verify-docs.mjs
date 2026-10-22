@@ -14,7 +14,7 @@ const lock = read('source-lock.json');
 const catalog = validateVersionLinks(read('src/data/version-links.json'), lock, receipt.versionCatalog);
 if (receipt.mode === 'published') assert.ok(receipt.versionCatalog, 'Missing published version catalog provenance');
 validatePreviewRetirementPolicy(receipt);
-const baseline = read(process.env.PULSE_BASELINE || 'tests/fixtures/beta9-baseline.json');
+const baseline = read(process.env.PULSE_BASELINE || 'tests/fixtures/beta10-release-baseline.json');
 const history = read('tests/fixtures/beta7-anchors.json');
 assert.equal(policy.publishedCommit, history.sourceCommit);
 assert.equal(policy.archiveSegment, `v${history.releaseVersion}`);
@@ -58,7 +58,7 @@ for (const entry of policy.entries) {
     }
   }
 }
-const current = receipt.mode === 'published' ? baseline : read(process.env.PULSE_CURRENT_BASELINE || 'tests/fixtures/beta9-baseline.json');
+const current = receipt.mode === 'published' ? baseline : read(process.env.PULSE_CURRENT_BASELINE || 'tests/fixtures/beta10-release-baseline.json');
 validateBaselineIdentity(receipt, current);
 assert.equal(policy.comparisonCommit, current.sourceCommit);
 for (const page of current.pages) {

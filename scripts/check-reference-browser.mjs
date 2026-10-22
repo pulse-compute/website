@@ -29,6 +29,9 @@ export async function checkReferenceBrowser(prefix) {
           assert.equal(await page.locator(`h3[id="${canonical}"]`).count(), 1);
           const link = page.locator(`.sl-markdown-content table a[href="#${canonical}"]`).first();
           await link.focus(); await page.keyboard.press('Enter');
+          // Keyboard activation can finish before fragment navigation commits.
+          // Wait for the exact destination while retaining the URL assertion.
+          await page.waitForURL(`https://proof.invalid${prefix}reference/project-config/#${canonical}`);
           assert.equal(new URL(page.url()).hash, `#${canonical}`);
           await page.goto(`https://proof.invalid${prefix}reference/project-config/#${legacy}`);
           assert.equal(await page.locator(':target').getAttribute('id'), legacy);
