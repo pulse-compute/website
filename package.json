@@ -22,6 +22,8 @@
     "verify:landing": "node scripts/verify-landing.mjs",
     "verify:docs": "node scripts/verify-docs.mjs",
     "test:examples": "node scripts/check-example-views-browser.mjs",
+    "verify:optimization": "node scripts/verify-optimization.mjs",
+    "test:optimization": "node scripts/check-optimization-browser.mjs",
     "test:docs": "node scripts/check-docs-browser.mjs",
     "artifact:seal": "node scripts/artifact.mjs seal",
     "artifact:verify": "node scripts/artifact.mjs verify",

@@ -336,6 +336,28 @@ direct routes, links and search eligibility remain intact. This applies to the
 pinned beta.9 build and future imports without changing the Pulse source contract.
 Published exact-version bytes remain governed by existing receipt preservation.
 
+### Native optimization reference previews
+
+Sources containing `docs/reference/native-build-optimization.md` import that
+canonical page into Reference, immediately after the CLI reference. Example
+links resolve within the selected source prefix. The website preserves the
+canonical default-build tables; it does not own another set of byte baselines.
+
+After capturing reports and building an explicitly pinned unreleased preview
+with the example-report workflow, run:
+
+```sh
+npm run verify:optimization
+PULSE_SCREENSHOTS=1 npm run test:optimization
+npm run test:examples
+```
+
+These focused checks cover canonical table cells, source provenance, local
+links, search, keyboard navigation, mobile layout and no-JavaScript reading.
+They require a source with the reference and supplement the full import/docs
+checks. Record unrelated full-site failures separately; passing these checks
+does not approve a production source-lock advance or deployment.
+
 ### Example views and captured reports
 
 Canonical example templates opt into shared Code, Qualify, Inspect, Doctor and

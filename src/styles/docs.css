@@ -51,6 +51,12 @@
 @media print { .pulse-reference-entry::details-content { display: block; } }
 body:has(.pulse-reference) h1 { font-size: 1.75rem; }
 
+/* Keep recipe explanations readable in a keyboard-scrollable narrow viewport. */
+.pulse-optimization-table { overflow-x: auto; }
+.pulse-optimization-table:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 3px; }
+.sl-markdown-content .pulse-optimization-table table { display: table; width: 100%; min-width: 50rem; }
+.pulse-optimization-table :is(th, td):last-child { min-width: 18rem; }
+
 /* The three-column package chooser; historical support tables retain their layout. */
 .sl-markdown-content table.pulse-package-index { display: table; width: 100%; table-layout: fixed; font-size: .875rem; }
 .pulse-package-index :is(th, td) { white-space: normal; overflow-wrap: anywhere; }

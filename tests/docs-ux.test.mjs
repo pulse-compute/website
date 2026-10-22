@@ -92,3 +92,20 @@ test('specialist guides retain source/search identity and contextual links for e
   assert.deepEqual(baseline, before);
   assert.deepEqual(relatedGuides({ pages: [], prefix: 'preview' }, 'docs/guides/deploying-fastly.md'), []);
 });
+
+
+test('Native optimization is discoverable beside CLI without changing older source inventories', () => {
+  const baseline = read('fixtures/beta9-baseline.json');
+  const reference = { source: 'docs/reference/native-build-optimization.md',
+    route: 'reference/native-build-optimization/', title: 'Native build optimization',
+    hiddenInNavigation: false, hiddenInSearch: false };
+  for (const prefix of ['latest', 'preview']) {
+    const older = docsNavigation({ ...baseline, prefix });
+    assert.ok(!older.flatMap(section => section.items).some(item => item.link.includes(reference.route)));
+    const receipt = { ...baseline, prefix, pages: [...baseline.pages, reference] };
+    const menu = docsNavigation(receipt).find(section => section.label === 'Reference').items;
+    const cli = menu.findIndex(item => item.link === `/${prefix}/reference/cli/`);
+    assert.deepEqual(menu[cli + 1], { label: reference.title, link: `/${prefix}/${reference.route}` });
+    assert.equal(receipt.pages.at(-1).hiddenInSearch, false);
+  }
+});
