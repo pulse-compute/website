@@ -1,8 +1,15 @@
-// Website-only layout for three canonical references; never changes source bytes.
+// Website-only reference layouts; never change source bytes.
 const sources = new Set(['API.md', 'docs/reference/diagnostics.md', 'docs/reference/environment.md']);
 const html = value => ({ type: 'html', value });
 const text = node => node.value || node.children?.map(text).join('') || '';
 export function referencePresentation(tree, source) {
+  if (source === 'docs/reference/native-build-optimization.md') {
+    tree.children = tree.children.flatMap(node => node.type === 'table' ? [
+      html('<div class="pulse-optimization-table" role="region" aria-label="Native optimization recipes" tabindex="0">'),
+      node, html('</div>'),
+    ] : [node]);
+    return;
+  }
   if (!sources.has(source)) return;
   const nodes = tree.children;
   // Older pinned sources list provider overrides before public project settings.

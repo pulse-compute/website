@@ -14,3 +14,13 @@ test('reference folding preserves every original node and anchor; unrelated page
   const tree={children:[heading('Other',2,'other')]}, before=structuredClone(tree);
   referencePresentation(tree,'docs/guides/routing.md'); assert.deepEqual(tree,before);
 });
+
+test('optimization recipes retain their cells and headings in a keyboard scroll region', () => {
+  const nodes = [heading('Choose a recipe', 2, 'choose-a-recipe'),
+    { type: 'table', children: [{ type: 'tableRow', children: [{ type: 'tableCell', children: [{ type: 'text', value: 'Default' }] }] }] }];
+  const tree = { children: structuredClone(nodes) };
+  referencePresentation(tree, 'docs/reference/native-build-optimization.md');
+  assert.deepEqual(tree.children.filter(node => node.type !== 'html'), nodes);
+  assert.ok(tree.children.some(node => node.type === 'html'
+    && node.value.includes('role="region"') && node.value.includes('tabindex="0"')));
+});
