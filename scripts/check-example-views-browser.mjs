@@ -9,8 +9,8 @@ const reports = JSON.parse(readFileSync(new URL('../.pulse-content/example-repor
 const pages = receipt.pages.filter(p => p.source.startsWith('examples/') && readFileSync(new URL(`../src/content/docs/${receipt.prefix}/${p.route}index.md`, import.meta.url), 'utf8').includes('<!-- pulse-example-template:v1 -->'));
 const fixture = !pages.length;
 // CI's released beta.9 source predates the templates. Exercise the same producer
-// and client with an explicitly synthetic three-view fixture, never a fake report.
-const nodes = ['Code', 'Inspect', 'Doctor'].map(value => ({ type: 'heading', depth: 2, data: { hProperties: { id: value.toLowerCase() } }, children: [{ type: 'text', value }] }));
+// and client with an explicitly synthetic four-view fixture, never a fake report.
+const nodes = ['Request and response', 'Code', 'Inspect', 'Doctor'].map(value => ({ type: 'heading', depth: 2, data: { hProperties: { id: value.toLowerCase().replaceAll(' ', '-') } }, children: [{ type: 'text', value }] }));
 const tree = { children: nodes };
 examplePresentation(tree, 'examples/browser-fixture/README.md', '<!-- pulse-example-template:v1 -->', { reports: [] });
 const fixtureHtml = '<!doctype html><html><head><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/example-views-test.css"></head><body>' + tree.children.map(n => n.type === 'html' ? n.value : `<h2 id="${n.data.hProperties.id}">${n.children[0].value}</h2><p>Browser test fixture</p>`).join('') + '<script type="module" src="/example-views-test.js"></script></body></html>';
@@ -31,7 +31,9 @@ for (const width of [390, 1280]) {
         await page.goto(url);
         const group = page.locator('[data-example-views]'), panels = group.locator('[data-example-panel]');
         const report = reports.reports.find(r => r.source === entry.source);
-        const count = report ? 4 : 3;
+        const count = report ? 5 : 4;
+        assert.deepEqual(await group.locator('[data-example-tab]').allTextContents(), ['Code', 'Qualify', 'Inspect', 'Doctor', ...(report ? ['Report'] : [])]);
+        assert.equal(await group.locator('[data-example-panel=qualify] h2').textContent(), 'Request and response');
         assert.equal(await panels.count(), count);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${entry.source} overflow at ${width}`);
         if (!javaScriptEnabled) {
@@ -50,7 +52,13 @@ for (const width of [390, 1280]) {
             assert.equal(await tabs.nth(i).getAttribute('tabindex'), i === index ? '0' : '-1');
           }
         };
-        await exclusive(0); await tabs.first().focus();
+        await exclusive(0);
+        await tabs.nth(1).click(); await exclusive(1);
+        assert.equal(new URL(page.url()).hash, '#request-and-response');
+        await page.goBack(); await exclusive(0);
+        await page.goForward(); await exclusive(1);
+        await page.goto(url); await exclusive(0);
+        await tabs.first().focus();
         await page.keyboard.press('ArrowRight'); await exclusive(1);
         assert.equal(await tabs.nth(1).evaluate(n => n === document.activeElement), true);
         await page.keyboard.press('End'); await exclusive(count - 1);
@@ -64,7 +72,7 @@ for (const width of [390, 1280]) {
           await exclusive(anchor.index);
         }
         if (report) {
-          await page.goto(url + '#report'); await exclusive(3);
+          await page.goto(url + '#report'); await exclusive(count - 1);
           let viewerRequests = 0;
           const onRequest = request => { if (new URL(request.url()).pathname === report.path) viewerRequests++; };
           page.on('request', onRequest);
