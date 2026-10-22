@@ -6,14 +6,14 @@ import { parseHtml, findAll, attribute, textContent, content } from '../tests/ht
 import { docsNavigation, isSidebarPage } from './docs-navigation.mjs';
 import { validateVersionLinks } from './version-links.mjs';
 import { validateBaselineIdentity } from './source-import.mjs';
-import { archivedAnchor } from './retired-anchors.mjs';
+import { archivedAnchor, policy, validatePreviewRetirementPolicy } from './retired-anchors.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (file) => JSON.parse(readFileSync(resolve(root, file), 'utf8'));
 const receipt = read('.pulse-content/import-manifest.json');
 const lock = read('source-lock.json');
 const catalog = validateVersionLinks(read('src/data/version-links.json'), lock, receipt.versionCatalog);
 if (receipt.mode === 'published') assert.ok(receipt.versionCatalog, 'Missing published version catalog provenance');
-const policy = read('src/data/retired-anchors.json');
+validatePreviewRetirementPolicy(receipt);
 const baseline = read(process.env.PULSE_BASELINE || 'tests/fixtures/beta9-baseline.json');
 const history = read('tests/fixtures/beta7-anchors.json');
 assert.equal(policy.publishedCommit, history.sourceCommit);

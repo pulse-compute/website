@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { docsNavigation, isSidebarPage, relatedGuides } from '../scripts/docs-navigation.mjs';
 import { validateVersionLinks } from '../scripts/version-links.mjs';
-import { retiredSections } from '../scripts/retired-anchors.mjs';
+import { retiredSections, validatePreviewRetirementPolicy } from '../scripts/retired-anchors.mjs';
 const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url)));
 const catalog = read('../src/data/version-links.json'), lock = read('../source-lock.json');
 test('navigation classifies every public page once, adapts to prefix, and rejects unowned sources', () => {
@@ -52,6 +52,28 @@ test('beta.9 retirement decisions account for every missing historical anchor wi
   assert.equal(missing.reduce((sum, entry) => sum + entry.anchors.length, 0), 41);
   assert.ok(catalog.versions.some((entry) => entry.version === '1.0.0-beta.8' && entry.status === 'archived'));
   assert.ok(catalog.versions.some((entry) => entry.version === '1.0.0-beta.7' && entry.status === 'archived'));
+});
+
+test('beta.10 preview accounts for every historical retirement without advancing the published policy', () => {
+  const old = read('fixtures/beta7-anchors.json');
+  const current = read('fixtures/beta10-preview-cbfb9a8-baseline.json');
+  const policy = read('fixtures/beta10-preview-cbfb9a8-retired-anchors.json');
+  const published = read('../src/data/retired-anchors.json');
+  const receipt = { mode: 'unreleased-preview', commit: current.sourceCommit };
+  validatePreviewRetirementPolicy(receipt, policy, 'explicit-preview.json');
+  const missing = old.pages.flatMap(page => {
+    const selected = current.pages.find(p => p.source === page.source);
+    const anchors = page.anchors.filter(anchor => !selected?.anchors.includes(anchor));
+    return anchors.length ? [{ source: page.source, route: page.route, anchors, kind: selected ? 'section-retired' : 'page-retired' }] : [];
+  }).sort((a,b) => a.source.localeCompare(b.source, 'en'));
+  assert.deepEqual(policy.entries.map(({source,route,anchors,kind}) => ({source,route,anchors,kind})), missing);
+  assert.equal(missing.reduce((sum, entry) => sum + entry.anchors.length, 0), 49);
+  assert.equal(published.comparisonCommit, lock.commit);
+  assert.throws(() => validatePreviewRetirementPolicy({ ...receipt, mode: 'published' }, policy, 'override'), /preview-only/);
+  assert.throws(() => validatePreviewRetirementPolicy({ ...receipt, commit: 'a'.repeat(40) }, policy, 'override'), /source mismatch/);
+  for (const field of ['publishedCommit', 'archiveSegment']) {
+    assert.throws(() => validatePreviewRetirementPolicy(receipt, { ...policy, [field]: 'wrong' }, 'override'), /mismatch/);
+  }
 });
 
 test('Beta scope and Pulse Vision are menu omissions, not source or route exclusions', () => {

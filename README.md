@@ -306,6 +306,34 @@ Commit reviewed baselines under a new fixture name when advancing the source pin
 commit and retirement decisions to be reviewed for that new source. Capture does
 not approve those decisions or silently rewrite the policy.
 
+The reviewed pre-release source `cbfb9a8bc61b8b2dd64745b416af393b46b63f47`
+has a separate baseline and retirement policy. Adjacent explicit anchors retain
+their legacy aliases; the last anchor names the following heading and its TOC
+entry. The preview policy additionally preserves eight retired beta.7 links
+from the website-maintainer and configuration references. It does not change
+the published beta.9 policy or production source lock.
+
+```bash
+export PULSE_SOURCE_DIR=/path/to/pulse
+export PULSE_PREVIEW_COMMIT=cbfb9a8bc61b8b2dd64745b416af393b46b63f47
+export PULSE_BASELINE=tests/fixtures/beta10-preview-cbfb9a8-baseline.json
+export PULSE_CURRENT_BASELINE="$PULSE_BASELINE"
+export PULSE_RETIREMENT_POLICY=tests/fixtures/beta10-preview-cbfb9a8-retired-anchors.json
+node scripts/capture-contract-baseline.mjs --source "$PULSE_SOURCE_DIR" --preview-commit "$PULSE_PREVIEW_COMMIT" --out "$PULSE_BASELINE" --check
+npm run build
+npm run verify:import
+npm run verify:proof
+npm run verify:docs
+npm run test:docs
+```
+
+Set `PULSE_EXAMPLE_REPORTS` to retained reports from that exact source when
+checking report tabs. The retirement-policy override must match the preview
+commit and original archive identity; published builds reject it. Keep the
+same policy selection for build and verification. A later source requires a
+fresh baseline and reviewed retirement comparison, not a relabeled fixture.
+Unset these preview variables when returning to the production source lock.
+
 The historical capture remains pinned to clean beta.9 SHA
 `fda16de1b3520c65cc62574878727e753ade850c` before executing its trusted renderer.
 Its existing v1 fixture and archive evidence remain unchanged. Do not use v2

@@ -3,9 +3,12 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256, validateBaselineIdentity } from './source-import.mjs';
+import { policy, validatePreviewRetirementPolicy } from './retired-anchors.mjs';
+import { sourceCodeBlocks } from './source-code-blocks.mjs';
 import { parseHtml, findAll, attribute, textContent, content } from '../tests/html.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const receipt = JSON.parse(readFileSync(resolve(root, '.pulse-content/import-manifest.json')));
+validatePreviewRetirementPolicy(receipt);
 assert.equal(receipt.lockSha256, sha256(readFileSync(resolve(root, 'source-lock.json'))), 'Source lock bytes differ from import provenance');
 const demos = JSON.parse(readFileSync(resolve(root, 'src/data/demo-assets.json')));
 const exampleReports = JSON.parse(readFileSync(resolve(root, '.pulse-content/example-reports.json')));
@@ -22,7 +25,7 @@ for (const page of receipt.pages) {
   assert.equal(findAll(document, (n) => n.tagName === 'h1').length, 1, `${route}: duplicate visible title`);
   const source = readFileSync(resolve(root, 'src/content/docs', '.' + route, 'index.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '');
   assert.equal(sha256(source), page.sha256, `${route}: Markdown bytes changed`);
-  const expectedCode = [...source.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map((match) => match[1].trimEnd());
+  const expectedCode = sourceCodeBlocks(page.source, source);
   const actualCode = findAll(body, (n) => n.tagName === 'pre').map((node) => {
     const lines = findAll(node, (n) => attribute(n, 'class')?.split(' ').includes('ec-line'));
     return (lines.length ? lines.map((line) => textContent(line).replace(/\n$/, '')).join('\n') : textContent(node)).trimEnd();
@@ -67,7 +70,6 @@ for (const report of exampleReports.reports) assert.equal(sha256(readFileSync(re
 assert.deepEqual(html.sort(), ['index.html', '404.html', 'proof/markdown/index.html', ...demos.assets.filter((a) => a.path.endsWith('.html')).map((a) => a.path.slice(1)), ...exampleReports.reports.map(r => r.path.slice(1)), ...receipt.pages.map((p) => `${receipt.prefix}/${p.route}index.html`), ...Object.keys(receipt.routeAliases).map((r) => `${receipt.prefix}/${r}index.html`)].sort(), 'Unexpected pages or exact-version output');
 if (receipt.mode === 'published' || process.env.PULSE_BASELINE) {
   const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE || resolve(root, 'tests/fixtures/beta9-baseline.json')), 'utf8'));
-  const policy = JSON.parse(readFileSync(resolve(root, 'src/data/retired-anchors.json')));
   validateBaselineIdentity(receipt, baseline);
   const projection = (pages) => pages.map(({ source, route, sha256, hiddenInNavigation, hiddenInSearch }) => ({ source, route, sha256, hiddenInNavigation, hiddenInSearch })).sort((a,b) => a.source.localeCompare(b.source));
   assert.deepEqual(projection(receipt.pages), projection(baseline.pages), 'Source coverage, routes or visibility differs from WEB-00');

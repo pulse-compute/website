@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseHtml, findAll, attribute, textContent, content } from '../tests/html.mjs';
 
 import { validateBaselineIdentity } from './source-import.mjs';
+import { sourceCodeBlocks } from './source-code-blocks.mjs';
 const root = new URL('../', import.meta.url);
 const originalProof = JSON.parse(readFileSync(new URL('tests/fixtures/beta7.json', root), 'utf8'));
 const receipt = JSON.parse(readFileSync(new URL('.pulse-content/import-manifest.json', root)));
@@ -23,10 +24,13 @@ for (const page of fixture.pages) {
   const ids = findAll(document, (node) => attribute(node, 'id') !== undefined).map((node) => attribute(node, 'id'));
   assert.equal(new Set(ids).size, ids.length, `${route}: duplicate DOM IDs`);
   const sourceIds = findAll(body, (node) => attribute(node, 'id') !== undefined && attribute(node, 'data-pulse-presentation-id') === undefined).map((node) => attribute(node, 'id'));
-  assert.deepEqual(sourceIds, page.anchors, `${route}: content anchor parity differs from WEB-00`);
+  const expectedIds = [...page.anchors];
+  // Match full-site verification: example tabs reorder sections, retaining all IDs.
+  if (page.source.startsWith('examples/')) { sourceIds.sort(); expectedIds.sort(); }
+  assert.deepEqual(sourceIds, expectedIds, `${route}: content anchor parity differs from WEB-00`);
   assert.equal(findAll(document, (node) => node.tagName === 'h1').length, 1, `${route}: duplicate visible title`);
   const sourceText = readFileSync(new URL(`src/content/docs/${route}index.md`, root), 'utf8');
-  const expectedCode = [...sourceText.matchAll(/^```[^\n]*\n([\s\S]*?)^```/gm)].map((match) => match[1].trimEnd());
+  const expectedCode = sourceCodeBlocks(page.source, sourceText);
   const actualCode = findAll(body, (node) => node.tagName === 'pre').map((node) => {
     const lines = findAll(node, (value) => attribute(value, 'class')?.split(' ').includes('ec-line'));
     return (lines.length ? lines.map((line) => textContent(line).replace(/\n$/, '')).join('\n') : textContent(node)).trimEnd();
