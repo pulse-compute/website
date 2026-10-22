@@ -54,6 +54,13 @@ test('Qualify moves request evidence after Code without duplicating or changing 
 test('report bindings allow only the documented passive-report recipe', () => {
   assert.equal(reportExamples([page]).length, 1);
   assert.throws(() => reportExamples([{ ...page, markdown: markdown.replace('"build"', '"deploy"') }]), /Unsupported/);
+  const nested = project => ({ ...page, markdown: marker + '\n<!-- pulse-doc-run ' + JSON.stringify({ ...binding, project }) + ' -->' });
+  assert.equal(reportExamples([nested('examples/sample/application')])[0].project, 'examples/sample/application');
+  for (const project of ['examples/sibling', 'examples/sample-other/application', 'examples/sample/../other',
+    'examples/sample/./application', 'examples/sample//application', 'examples/sample/application/',
+    'examples/sample/%2e%2e/other', '/examples/sample/application', 'examples/sample\\application']) {
+    assert.throws(() => reportExamples([nested(project)]), /Unsupported/, project);
+  }
 });
 test('bundle consumer fails closed for wrong source, missing examples, changed bytes and symlinks', () => {
   const directory = mkdtempSync(join(tmpdir(), 'example-bundle-test-'));

@@ -351,6 +351,11 @@ Report-enabled templates require a complete, exact-source bundle. Capture is an
 explicit execution of a **trusted** Pulse checkout and its installed dependencies;
 it is never part of source import or an ordinary website build:
 
+The report binding may select the README's own project or a contained child
+project, such as the context MCP example's `application/`. Traversal and sibling
+paths are rejected; source and bundle identity checks still bind the parent
+README and selected project to the same commit.
+
 ```sh
 node scripts/capture-example-reports.mjs --trusted-source \
   --source /path/to/clean/pulse --out /tmp/example-reports
