@@ -8,7 +8,7 @@
     "identityEvidence": "https://github.com/pulse-compute/pulse/actions/runs/37858976410"
   },
   "historicalRefs": "may-still-contain-writer",
-  "dispatchRequirement": "live-disabled-and-idle",
+  "dispatchRequirement": "live-disabled-or-deleted-and-idle",
   "absencePolicy": "reject",
   "replacementRepository": "pulse-compute/website"
 }

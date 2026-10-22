@@ -19,10 +19,12 @@ from its historical run, not from a live disabled-state observation. Retirement
 on Pulse `latest` removes source only; `main`, tags and historical refs may still
 contain the writer. Each production dispatch uses that stable numeric identity
 and verifies through GitHub that the old workflow remains
-disabled and has no queued/running/waiting deployment before any storage write.
+disabled or explicitly `deleted` and has no queued/running/waiting deployment
+before any storage write. GitHub currently reports this workflow as `deleted`,
+which has no usable workflow page or Disable button.
 A missing workflow (including HTTP 404), identity mismatch, unknown state or
 unavailable API fails closed. File deletion alone never authorizes delivery.
-Keep it disabled throughout the handoff. The website workflow serializes its own
+Keep it disabled or deleted throughout the handoff. The website workflow serializes its own
 writes and never runs automatically on merge.
 
 The reviewed source is **Pulse beta.10**, tag `v1.0.0-beta.10`, commit
@@ -363,7 +365,7 @@ These are compatibility and recovery dependencies, not grounds to manufacture a
 new archive framework or require another backup. No archive, receipt, recovery
 plan or VCL bytes are deleted in this follow-up. Retirement on Pulse `latest`
 does not alter released `main`, historical runnable refs or live workflow state;
-the numeric disabled-and-idle gate remains mandatory. This audit performs no
+the numeric disabled-or-deleted-and-idle gate remains mandatory. This audit performs no
 origin reads, deployment polling, dispatches, credential or service changes.
 
 Sidebar visibility is website editorial policy in `scripts/docs-navigation.mjs`.

@@ -70,12 +70,33 @@ test('source retirement uses reviewed numeric identity and never treats absence 
   for (const status of [404, 401, 403, 500]) await assert.rejects(
     verifyPreviousWriterIdle(config, async () => ({ ok: false, status })), new RegExp(`HTTP ${status}`));
   for (const workflow of [ {}, { ...previousWriterIdentity(), state: 'unknown' },
-    { ...previousWriterIdentity(), state: 'deleted' }, { id: 1, path: previousWriterIdentity().path, state: 'disabled_manually' } ]) {
+    { id: 1, path: previousWriterIdentity().path, state: 'disabled_manually' } ]) {
     await assert.rejects(verifyPreviousWriterIdle(config, async () => response(workflow)));
   }
   const record = JSON.parse(readFileSync(new URL('../pulse-writer-retirement.json', import.meta.url)));
   for (const change of [r => r.absencePolicy = 'accept', r => r.historicalRefs = 'retired',
     r => r.dispatchRequirement = 'owner-attestation', r => r.previousWorkflow.id = 1]) {
     const changed = structuredClone(record); change(changed); assert.throws(() => previousWriterIdentity(changed));
+  }
+});
+
+
+test('explicit deleted workflow requires matching identity and all five idle checks', async () => {
+  const response = value => ({ ok: true, json: async () => value });
+  const urls = [];
+  const deleted = async url => {
+    urls.push(url);
+    return response(url.includes('/runs?') ? { total_count: 0, workflow_runs: [] }
+      : { ...previousWriterIdentity(), state: 'deleted' });
+  };
+  assert.deepEqual(await verifyPreviousWriterIdle(config, deleted), { deleted: true, idle: true });
+  assert.equal(urls.length, 6);
+  for (const status of ['queued', 'in_progress', 'waiting', 'pending', 'requested']) {
+    await assert.rejects(verifyPreviousWriterIdle(config, async url => url.includes(`status=${status}&`)
+      ? response({ total_count: 1, workflow_runs: [{}] }) : deleted(url)), /not idle/);
+  }
+  for (const identity of [{ id: 1, path: previousWriterIdentity().path },
+    { id: previousWriterIdentity().id, path: '.github/workflows/other.yml' }]) {
+    await assert.rejects(verifyPreviousWriterIdle(config, async () => response({ ...identity, state: 'deleted' })), /identity differs/);
   }
 });
