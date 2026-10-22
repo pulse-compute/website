@@ -11,7 +11,7 @@ const binding = { project: 'examples/sample', prepare: ['build', '--out', '.puls
 const markdown = marker + '\n<!-- pulse-doc-run ' + JSON.stringify(binding) + ' -->';
 const page = { source, markdown };
 const heading = value => ({ type: 'heading', depth: 2, children: [{ type: 'text', value }], data: { hProperties: { id: value.toLowerCase() } } });
-test('example presentation preserves source nodes, commands and anchors; MCP has exactly three views', () => {
+test('example presentation preserves source nodes, commands and anchors without a request section', () => {
   for (const report of [true, false]) {
     const nodes = ['Code','Inspect','Doctor', ...(report ? ['Report'] : []), 'Workflow'].flatMap(value => [heading(value), { type: 'code', value: 'npm run ' + value.toLowerCase() }]);
     const tree = { children: [...nodes] };
@@ -26,6 +26,30 @@ test('example presentation preserves source nodes, commands and anchors; MCP has
   }
   const tree = { children: [heading('Code')] }, before = structuredClone(tree);
   examplePresentation(tree, source, 'legacy example'); assert.deepEqual(tree, before);
+});
+test('Qualify moves request evidence after Code without duplicating or changing source nodes', () => {
+  for (const report of [true, false]) {
+    const intro = { type: 'paragraph', children: [{ type: 'text', value: 'Purpose and targets' }] };
+    const request = heading('Request and response');
+    request.data.hProperties.id = 'request-and-response';
+    const evidence = { type: 'table', children: [{ type: 'tableRow', children: [{ type: 'tableCell', children: [{ type: 'text', value: 'Expected 400' }] }] }] };
+    const overview = [heading('Overview'), { type: 'paragraph', children: [{ type: 'text', value: 'Keep outside tabs' }] }];
+    const views = ['Code', 'Inspect', 'Doctor', ...(report ? ['Report'] : [])].map(heading);
+    const workflow = heading('Workflow');
+    const nodes = [intro, request, evidence, ...overview, ...views, workflow];
+    const snapshot = structuredClone(nodes);
+    const tree = { children: [...nodes] };
+    examplePresentation(tree, source, marker, { commit: 'a'.repeat(40), reports: report ? [{ source, project: 'examples/sample', path: '/report.html' }] : [] });
+    assert.deepEqual(nodes, snapshot, 'Source headings, anchors and evidence stay unchanged');
+    assert.deepEqual(tree.children.filter(n => n.type !== 'html'), [intro, ...overview, views[0], request, evidence, ...views.slice(1), workflow]);
+    const html = tree.children.filter(n => n.type === 'html').map(n => n.value).join('');
+    assert.deepEqual([...html.matchAll(/data-example-tab="([^"]+)"/g)].map(m => m[1]), ['code', 'qualify', 'inspect', 'doctor', ...(report ? ['report'] : [])]);
+    assert.match(html, /data-example-tab="qualify" data-source-anchor="request-and-response"/);
+    const panel = tree.children.findIndex(n => n.type === 'html' && n.value.includes('data-example-panel="qualify"'));
+    assert.equal(tree.children[panel + 1], request);
+    assert.equal(tree.children[panel + 2], evidence);
+    assert.equal(tree.children[panel + 3].value, '</section>');
+  }
 });
 test('report bindings allow only the documented passive-report recipe', () => {
   assert.equal(reportExamples([page]).length, 1);

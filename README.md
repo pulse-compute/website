@@ -338,10 +338,14 @@ Published exact-version bytes remain governed by existing receipt preservation.
 
 ### Example views and captured reports
 
-Canonical example templates opt into shared Code, Inspect, Doctor and Report
-views. JavaScript enhances them into keyboard tabs; without JavaScript every
+Canonical example templates opt into shared Code, Qualify, Inspect, Doctor and
+Report views, with Code selected first. Qualify contains the existing Request
+and response section and preserves its heading, harness expectations and source
+anchor. It presents those examples; it does not invoke a CLI qualification.
+JavaScript enhances the views into keyboard tabs; without JavaScript every
 section remains readable. Nested source anchors reveal their containing view.
-The JavaScript-only context MCP example has no Report view.
+Tabs scroll horizontally when space is tight. Templates without Request and
+response omit Qualify; templates without captured report evidence omit Report.
 
 Report-enabled templates require a complete, exact-source bundle. Capture is an
 explicit execution of a **trusted** Pulse checkout and its installed dependencies;

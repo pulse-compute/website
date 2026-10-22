@@ -15,6 +15,14 @@ export function examplePresentation(tree, source, markdown, reports) {
     sections.at(-1).nodes.push(node);
   }
   if (!['Code|Inspect|Doctor', 'Code|Inspect|Doctor|Report'].includes(sections.map(s => s.label).join('|'))) throw new Error(`Invalid example views: ${source}`);
+  // The canonical README leads with harness examples. On the website they are
+  // the second view; retain the source heading, payloads and deep-link anchor.
+  const qualifyStart = nodes.findIndex(n => label(n) === 'Request and response');
+  let qualifyEnd = qualifyStart + 1;
+  if (qualifyStart >= 0 && qualifyStart < start) {
+    while (qualifyEnd < start && !label(nodes[qualifyEnd])) qualifyEnd++;
+    sections.splice(1, 0, { label: 'Qualify', anchor: nodes[qualifyStart].data.hProperties.id, nodes: nodes.slice(qualifyStart, qualifyEnd) });
+  }
   reports ??= JSON.parse(readFileSync(new URL('../.pulse-content/example-reports.json', import.meta.url), 'utf8'));
   const report = reports.reports.find(r => r.source === source);
   if (sections.some(s => s.label === 'Report') !== Boolean(report)) throw new Error(`Missing or unexpected example report: ${source}`);
@@ -33,4 +41,5 @@ export function examplePresentation(tree, source, markdown, reports) {
     replacement.push(html('</section>'));
   }
   replacement.push(html('</div>')); tree.children.splice(start, end - start, ...replacement);
+  if (qualifyStart >= 0 && qualifyStart < start) tree.children.splice(qualifyStart, qualifyEnd - qualifyStart);
 }

@@ -28,6 +28,7 @@ export function enhanceExampleViews(root = document) {
     });
     function revealHash() {
       let id; try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+      if (!id) { activate(0); return; }
       const target = document.getElementById(id);
       const index = panels.findIndex(panel => panel === target || panel.contains(target));
       if (index < 0) return;
