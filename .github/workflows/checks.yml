@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   example-reports:
-    name: Capture reports from the reviewed beta.10 release
+    name: Capture reports from the reviewed rc.1 release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,9 +27,9 @@ jobs:
           import { readFileSync } from 'node:fs';
           const lock = JSON.parse(readFileSync('source-lock.json'));
           assert.equal(lock.repository, 'pulse-compute/pulse');
-          assert.equal(lock.commit, 'e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c');
-          assert.equal(lock.tag, 'v1.0.0-beta.10');
-          assert.equal(lock.releaseVersion, '1.0.0-beta.10');
+          assert.equal(lock.commit, 'd8fbeb2bbcc66494b7ccbbe0a13cd6bd5cec4c26');
+          assert.equal(lock.tag, 'v1.0.0-rc.1');
+          assert.equal(lock.releaseVersion, '1.0.0-rc.1');
           NODE
       - run: npm ci
       - run: npm run source:fetch
@@ -75,7 +75,7 @@ jobs:
       - run: npm run build
       - run: npm run verify:import && npm run verify:proof && npm run verify:landing && npm run verify:docs
         env:
-          PULSE_BASELINE: tests/fixtures/beta10-release-baseline.json
+          PULSE_BASELINE: tests/fixtures/rc1-release-baseline.json
       - run: npx playwright install --with-deps chromium
       - run: npm run test:examples
       - run: npm run test:browser && npm run test:landing && npm run test:docs

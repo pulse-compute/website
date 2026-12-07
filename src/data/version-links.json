@@ -2,18 +2,32 @@
   "schemaVersion": "pulse.website-version-links.v1",
   "origin": "https://pulsecompute.io",
   "source": {
-    "commit": "e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c",
+    "commit": "d8fbeb2bbcc66494b7ccbbe0a13cd6bd5cec4c26",
     "path": "release/documentation-versions.json",
-    "sha256": "3e0b88fdd8d32d5f6d54b617d5fab335f2a1c0d149b44680ea929ec223aa5bc0"
+    "sha256": "71b83bffe834fb3923071d360e67fa3c94ad0a2c03b028cc7d10afb14867733a"
   },
-  "latest": "1.0.0-beta.10",
+  "latest": "1.0.0-rc.1",
   "versions": [
+    {
+      "version": "1.0.0-rc.1",
+      "segment": "v1.0.0-rc.1",
+      "channel": "rc",
+      "releasedAt": "2026-11-26",
+      "status": "current"
+    },
+    {
+      "version": "1.0.0-beta.11",
+      "segment": "v1.0.0-beta.11",
+      "channel": "beta",
+      "releasedAt": "2026-11-01",
+      "status": "archived"
+    },
     {
       "version": "1.0.0-beta.10",
       "segment": "v1.0.0-beta.10",
       "channel": "beta",
       "releasedAt": "2026-10-21",
-      "status": "current"
+      "status": "archived"
     },
     {
       "version": "1.0.0-beta.9",

@@ -9,7 +9,7 @@ export function validateVersionLinks(catalog, lock, publishedSource) {
     safePath(entry.segment);
     if (entry.segment !== `v${entry.version}` || !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(entry.version)
         || !['current', 'archived'].includes(entry.status) || !/^\d{4}-\d{2}-\d{2}$/.test(entry.releasedAt)
-        || !['beta', 'stable', 'alpha'].includes(entry.channel) || seen.has(entry.version)) throw new Error('Invalid or duplicate exact-version link');
+        || !['alpha', 'beta', 'rc', 'stable'].includes(entry.channel) || seen.has(entry.version)) throw new Error('Invalid or duplicate exact-version link');
     seen.add(entry.version);
   }
   const current = catalog.versions.filter((entry) => entry.status === 'current');
