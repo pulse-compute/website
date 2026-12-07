@@ -1,7 +1,7 @@
 {
   "schemaVersion": "pulse.website-source.v1",
   "repository": "pulse-compute/pulse",
-  "commit": "e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c",
-  "tag": "v1.0.0-beta.10",
-  "releaseVersion": "1.0.0-beta.10"
+  "commit": "d8fbeb2bbcc66494b7ccbbe0a13cd6bd5cec4c26",
+  "tag": "v1.0.0-rc.1",
+  "releaseVersion": "1.0.0-rc.1"
 }

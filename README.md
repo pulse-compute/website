@@ -27,8 +27,8 @@ unavailable API fails closed. File deletion alone never authorizes delivery.
 Keep it disabled or deleted throughout the handoff. The website workflow serializes its own
 writes and never runs automatically on merge.
 
-The reviewed source is **Pulse beta.10**, tag `v1.0.0-beta.10`, commit
-`e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c`. Both phases reject other sources.
+The reviewed source is **Pulse rc.1**, tag `v1.0.0-rc.1`, commit
+`d8fbeb2bbcc66494b7ccbbe0a13cd6bd5cec4c26`. Both phases reject other sources.
 Docs delivery preserves an existing release through its original Pulse receipt or
 website first-publication receipt, verifying every listed object's bytes and
 immutable metadata before moving docs. When neither receipt exists, it requires
@@ -38,9 +38,8 @@ before any writes. Identical partial uploads can resume. It writes the exact
 snapshot and a new `deployments/website-exact/v<version>.json` receipt before
 moving docs, then verifies storage. It never invents a historical Pulse receipt.
 
-The beta.10 source-pin change refreshes the native source-contract baseline,
-version links and explicit retired-anchor policy. It follows successful Pulse
-qualification 39734936526 and npm publication/verification 39745100958 (attempt 2).
+The rc.1 source pin binds the native source-contract baseline, version links,
+example reports and retired-anchor policy to the released tag.
 Select the successful main-push Website checks artifact from this source-pin
 change for both landing and docs delivery. Storage receipts select preservation
 versus first publication; a scoped exact-prefix listing is required for the
@@ -51,15 +50,15 @@ DNS failure). CDN observations, even when available, cannot establish all origin
 keys, response metadata or the owner's retained backup. The origin checks above
 run with the existing read access during the protected dispatch.
 
-The beta.10 importer covers 84 pages, 8 assets and 2 aliases, preserving
-49 historical-anchor links and nine version links. The original beta.7 recovery
+The rc.1 importer covers 84 pages, 8 assets and 2 aliases, preserving
+57 historical-anchor links and 11 version links. The original beta.7 recovery
 plan and empty machine-verified backup approvals remain unchanged; they are not
 used by this owner-managed recovery path.
 
 After human review and merge:
 
 1. Keep the old Pulse workflow disabled and retain the existing owner backup.
-2. Select a successful main-push Website checks artifact at the beta.10 source
+2. Select a successful main-push Website checks artifact at the rc.1 source
    from this source-pin change, with its sealed exact snapshot.
 3. Manually dispatch Website delivery for landing and docs with that same artifact
    and `purge_mode: manual`. Existing protected-environment, npm/tag, artifact,
@@ -119,8 +118,8 @@ That link pins the WEB-00 implementation packet; its [PR is #248](https://github
 
 ## Selected source
 
-`source-lock.json` pins published `v1.0.0-beta.10` at
-`e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c`. Website builds use a separate,
+`source-lock.json` pins published `v1.0.0-rc.1` at
+`d8fbeb2bbcc66494b7ccbbe0a13cd6bd5cec4c26`. Website builds use a separate,
 ignored checkout and derived content. There is no editable documentation mirror.
 The lock contract and production versus preview requirements are defined in
 WEB-00; the WEB-02 procedure below defines importer validation.
@@ -128,10 +127,10 @@ WEB-00; the WEB-02 procedure below defines importer validation.
 ## Source import and renderer
 
 Astro 7.3.8 and Starlight 0.42.6 render the approved source map without an editable
-Markdown mirror. The importer selects all 84 beta.10 pages and 8 assets,
+Markdown mirror. The importer selects all 84 rc.1 pages and 8 assets,
 records Git/blob/hash provenance, resolves source-relative links, retains legacy
 anchors and supports explicitly labeled unreleased previews at `/preview/`.
-The released source lock is beta.10. Generated content and source caches stay
+The released source lock is rc.1. Generated content and source caches stay
 ignored; new exact snapshots are sealed for first publication only; published trees are never replaced.
 
 The [WEB-02 source import procedure and evidence](https://github.com/pulse-compute/pulse/blob/12b6f70dc6dbbbdb1dfd2b7503716d7d98b1c66c/docs/internal/web02/README.md)
@@ -166,17 +165,17 @@ node scripts/capture-source-baseline.cjs --source /path/to/trusted/pulse-beta9 -
 This developer-only audit executes that trusted checkout's canonical renderer
 and validates its seven retained archive trees locally. It does not verify
 production storage. Routine `verify:import`, `verify:proof` and `verify:docs`
-default to `tests/fixtures/beta10-release-baseline.json`, a source-only native
-contract capture from the exact released beta.10 commit. `PULSE_BASELINE` can
+default to `tests/fixtures/rc1-release-baseline.json`, a source-only native
+contract capture from the exact released rc.1 commit. `PULSE_BASELINE` can
 explicitly select another audited baseline and must match the selected source.
 The beta.9 fixture remains unchanged as historical evidence. Check the current
 baseline without executing Pulse code:
 
 ```bash
-node scripts/capture-contract-baseline.mjs --source /path/to/pulse-beta10 --lock source-lock.json --out tests/fixtures/beta10-release-baseline.json --check
+node scripts/capture-contract-baseline.mjs --source /path/to/pulse-rc1 --lock source-lock.json --out tests/fixtures/rc1-release-baseline.json --check
 ```
 
-The source cache is disposable: fetch/check out the locked beta.10 tag in a
+The source cache is disposable: fetch/check out the locked rc.1 tag in a
 separate cache, or supply `PULSE_SOURCE_DIR` at the locked SHA. Supply the exact
 report bundle described below when building report-enabled examples.
 
@@ -199,13 +198,13 @@ mobile/keyboard/modal/no-JS checks, alongside the source/docs checks above.
 WEB-04 classifies every public page into seven navigation sections, enables static
 Pagefind search, retains native mobile navigation and light/dark/automatic themes,
 and adds source/version labels with exact-release links. Maintainer pages stay
-directly readable but outside navigation/search. The selected beta.10 pages and retired-page alias explain
-all 49 retired beta.7 anchors through explicit historical links.
+directly readable but outside navigation/search. The selected rc.1 pages and retired-page alias explain
+all 57 retired beta.7 anchors through explicit historical links.
 
 The [WEB-04 documentation UX procedure](https://github.com/pulse-compute/pulse/blob/08612cecdfecf37f075edaa29646aeb46c4497cf/docs/internal/web04/README.md)
 owns baseline selection, version-catalog maintenance, retirement decisions and
 validation ([companion PR #257](https://github.com/pulse-compute/pulse/pull/257)).
-Run `npm run verify:docs` with the retained beta.10 release baseline and
+Run `npm run verify:docs` with the retained rc.1 release baseline and
 `npm run test:docs` for full search-corpus and responsive/keyboard/theme/no-JS checks.
 `npm run build` clears disposable output before rendering. Artifact sealing creates
 a version-local snapshot of the selected docs, assets and search for first publication;
@@ -441,7 +440,7 @@ provenance. Content-addressed `/demos/examples/` HTML and `/_astro/` dependencie
 use existing immutable artifact rules. Existing `/demos/` framing policy covers
 these viewers; no VCL or live policy change is required.
 
-The production source lock now selects released beta.10. Website checks run a
+The production source lock now selects released rc.1. Website checks run a
 separate, explicit report-capture job bound to that reviewed full SHA and tag,
 using its pinned pnpm toolchain with dependency lifecycle scripts disabled. The
 rendering job consumes the same-run retained bundle; ordinary imports and builds

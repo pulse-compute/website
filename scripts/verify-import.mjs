@@ -69,7 +69,7 @@ for (const asset of demos.assets) assert.equal(sha256(readFileSync(resolve(dist,
 for (const report of exampleReports.reports) assert.equal(sha256(readFileSync(resolve(dist, '.' + report.path))), report.viewerSha256, `${report.path}: viewer bytes changed`);
 assert.deepEqual(html.sort(), ['index.html', '404.html', 'proof/markdown/index.html', ...demos.assets.filter((a) => a.path.endsWith('.html')).map((a) => a.path.slice(1)), ...exampleReports.reports.map(r => r.path.slice(1)), ...receipt.pages.map((p) => `${receipt.prefix}/${p.route}index.html`), ...Object.keys(receipt.routeAliases).map((r) => `${receipt.prefix}/${r}index.html`)].sort(), 'Unexpected pages or exact-version output');
 if (receipt.mode === 'published' || process.env.PULSE_BASELINE) {
-  const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE || resolve(root, 'tests/fixtures/beta10-release-baseline.json')), 'utf8'));
+  const baseline = JSON.parse(readFileSync(resolve(process.env.PULSE_BASELINE || resolve(root, 'tests/fixtures/rc1-release-baseline.json')), 'utf8'));
   validateBaselineIdentity(receipt, baseline);
   const projection = (pages) => pages.map(({ source, route, sha256, hiddenInNavigation, hiddenInSearch }) => ({ source, route, sha256, hiddenInNavigation, hiddenInSearch })).sort((a,b) => a.source.localeCompare(b.source));
   assert.deepEqual(projection(receipt.pages), projection(baseline.pages), 'Source coverage, routes or visibility differs from WEB-00');

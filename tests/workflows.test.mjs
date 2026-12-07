@@ -14,8 +14,8 @@ test('checks cannot receive deployment authority and seal only after artifact/fr
   assert.match(rendering, /PULSE_EXAMPLE_REPORTS: .pulse-example-reports/);
   const capture = checks.split('\n  check:\n')[0];
   assert.ok(capture.indexOf('Bind explicit execution authority') < capture.indexOf('npm ci'));
-  assert.match(capture, /e69e4b6f1381a05bf0ee0b9b4c6385d2acefb20c/);
-  assert.match(capture, /v1\.0\.0-beta\.10/);
+  assert.match(capture, /d8fbeb2bbcc66494b7ccbbe0a13cd6bd5cec4c26/);
+  assert.match(capture, /v1\.0\.0-rc\.1/);
   assert.match(capture, /--trusted-source --source .pulse-source/);
   assert.match(capture, /--frozen-lockfile --ignore-scripts/);
   assert.ok(!rendering.includes('capture-example-reports.mjs'));
